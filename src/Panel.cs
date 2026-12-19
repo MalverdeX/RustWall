@@ -1,0 +1,241 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Windows.Markup;
+using System.Windows.Input;
+using System.Windows.Interop;
+using Microsoft.Win32;
+using System.Text;
+using System.Globalization;
+
+class RustWall {
+ static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RustWall");
+ static string Player=Path.Combine(Home,"RustWallPlayer.exe");
+ static string Config=Path.Combine(Home,"playlist.cfg"),Draft=Path.Combine(Home,"draft.cfg"),State=Path.Combine(Home,"status.txt");
+ static string Start=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"RustWall.lnk");
+ static Window win,preview;
+ static ListBox list;
+ static bool test,loading=true,paused=false;
+ static string note="";
+ static DateTime until;
+ static string[] descriptions={"Marca los videos que quieres reproducir en bucle.","Elige el encuadre y cómo pasar de un video al siguiente.","Configura el audio del fondo.","Reduce el consumo cuando el escritorio no está a la vista.","Decide qué ocurre al iniciar sesión."};
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindowEx(IntPtr parent,IntPtr prev,string name,string text);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindow(string name,string text);
+ [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,int m,IntPtr a,IntPtr b);
+ [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
+ [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr h,int cmd);
+ [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int attr,ref int value,int size);
+ static IntPtr Controller(){return FindWindowEx(new IntPtr(-3),IntPtr.Zero,"RustWall.Control.1",null);}
+ static void Send(int n){var h=Controller();if(h!=IntPtr.Zero)PostMessage(h,0x8000+77,new IntPtr(n),IntPtr.Zero);}
+ static T Get<T>(string id) where T:class{return win.FindName(id) as T;}
+ static bool On(string id){return Get<System.Windows.Controls.Primitives.ToggleButton>(id).IsChecked==true;}
+ static void Set(string id,bool b){Get<System.Windows.Controls.Primitives.ToggleButton>(id).IsChecked=b;}
+ static void Click(string n,Action a){Get<Button>(n).Click+=delegate{try{a();}catch(Exception ex){Error(ex.Message);}};}
+ static void Error(string msg){MessageBox.Show(win,msg,"RustWall",MessageBoxButton.OK,MessageBoxImage.Information);}
+ static void Note(string msg){note=msg;until=DateTime.Now.AddSeconds(3);Refresh();}
+ static void Refresh(){
+ bool active=!test&&Controller()!=IntPtr.Zero;
+ string s="Selecciona un video para empezar";
+ if(list.Items.Count>0)s="Fondo de Windows activo";
+ try{if(!test&&File.Exists(State)){var v=File.ReadAllText(State);if(active)paused=v.StartsWith("En pausa");if(active||!v.StartsWith("Reproduciendo")&&!v.StartsWith("En pausa"))s=v;}}catch(IOException){}
+ Get<Button>("Pause").IsEnabled=active;
+ Get<Button>("Next").IsEnabled=active&&!paused&&Items().Count(i=>i.Enabled.IsChecked==true)>1;
+ Get<Button>("Pause").Content=paused?"\uE768":"\uE769";
+ Get<TextBlock>("State").Text=DateTime.Now<until?note:s;
+ Get<TextBlock>("State").ToolTip=Get<TextBlock>("State").Text;
+ }
+ class Item{
+ public string FileName;
+ public CheckBox Enabled;
+ public ListBoxItem Row;
+ public Item(string file,bool check){
+ FileName=file;
+ var grid=new DockPanel();
+ Enabled=new CheckBox{IsChecked=check,VerticalAlignment=VerticalAlignment.Center,ToolTip="Incluir en la reproducción"};
+ Enabled.Click+=delegate{list.SelectedItem=Row;Changed();};
+ grid.Children.Add(Enabled);
+ var info=new FileInfo(file);
+ var bytes=new TextBlock{VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.LightSlateGray,Margin=new Thickness(12,0,0,0),FontSize=12,Text=info.Exists?(info.Length<1048576?Math.Max(1,info.Length/1024).ToString()+" KB":(info.Length/1048576.0).ToString("0.#")+" MB"):"No disponible"};
+ DockPanel.SetDock(bytes,Dock.Right);grid.Children.Add(bytes);
+ var icon=new TextBlock{Text="\uE8B2",FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=21,VerticalAlignment=VerticalAlignment.Center,Foreground=new SolidColorBrush(Color.FromRgb(77,197,255)),Margin=new Thickness(3,0,14,0)};
+ grid.Children.Add(icon);
+ var labels=new StackPanel();
+ labels.Children.Add(new TextBlock{Text=Path.GetFileName(file),TextTrimming=TextTrimming.CharacterEllipsis,FontWeight=FontWeights.SemiBold});
+ labels.Children.Add(new TextBlock{Text=Path.GetDirectoryName(file),FontSize=12,Margin=new Thickness(0,4,0,0),Foreground=Brushes.LightSlateGray,TextTrimming=TextTrimming.CharacterEllipsis});
+ grid.Children.Add(labels);
+ Row=new ListBoxItem{Content=grid,Tag=this,ToolTip=file};Row.MouseDoubleClick+=delegate{list.SelectedItem=Row;Preview();};
+ }}
+ static IEnumerable<Item> Items(){return list.Items.Cast<ListBoxItem>().Select(x=>(Item)x.Tag);}
+ static Item Selected(){return list.SelectedItem==null?null:(Item)((ListBoxItem)list.SelectedItem).Tag;}
+ static void Changed(){
+ int n=list.Items.Count;int i=list.SelectedIndex;
+ Get<Border>("Empty").Visibility=n==0?Visibility.Visible:Visibility.Collapsed;
+ Get<DockPanel>("Tools").Visibility=n==0?Visibility.Collapsed:Visibility.Visible;
+ Get<TextBlock>("Count").Text=Items().Count(a=>a.Enabled.IsChecked==true)+" de "+n+" seleccionados";
+ foreach(string key in new[]{"Only","Preview","Remove"})Get<Button>(key).IsEnabled=i>=0;
+ Get<Button>("Up").IsEnabled=i>0;Get<Button>("Down").IsEnabled=i>=0&&i<n-1;
+ Get<Button>("Apply").IsEnabled=Items().Any(a=>a.Enabled.IsChecked==true);
+ if(!loading&&!test)Write(Draft,Bundle());}
+ static void Write(string file,string text){
+ string tmp=file+".tmp";File.WriteAllText(tmp,text,new UTF8Encoding(false));if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);}
+ static void Import(string[] paths){
+ Set("Tab0",true);int count=0;
+ foreach(string file in paths){
+ if(!file.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase)||!File.Exists(file)||Items().Any(a=>String.Equals(a.FileName,file,StringComparison.OrdinalIgnoreCase)))continue;
+ list.Items.Add(new Item(file,true).Row);count++;}
+ if(count>0){list.SelectedIndex=list.Items.Count-1;list.ScrollIntoView(list.SelectedItem);}
+ Changed();Note(count>0?count+" añadidos. Pulsa Aplicar fondo.":"Elige archivos MP4 que no estén en la lista.");}
+ static void Browse(){var dialog=new OpenFileDialog{Title="Añadir videos",Filter="Videos MP4|*.mp4",Multiselect=true};if(dialog.ShowDialog(win)==true)Import(dialog.FileNames);}
+ static void Move(int amount){int i=list.SelectedIndex;if(i<0||i+amount<0||i+amount>=list.Items.Count)return;var item=list.SelectedItem;list.Items.RemoveAt(i);list.Items.Insert(i+amount,item);list.SelectedItem=item;list.ScrollIntoView(item);Changed();}
+ static void Preview(){
+ var item=Selected();if(item==null)return;
+ if(!File.Exists(item.FileName)){Error("Ya no se encuentra este video. Vuelve a añadirlo desde su nueva ubicación.");return;}
+ if(preview!=null)preview.Close();
+ var m=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Volume=On("Audio")?Get<Slider>("Volume").Value/100:0,Stretch=System.Windows.Media.Stretch.Uniform,Source=new Uri(item.FileName)};
+ preview=new Window{Owner=win,Width=700,Height=430,WindowStartupLocation=WindowStartupLocation.CenterOwner,Title=Path.GetFileName(item.FileName),Background=Brushes.Black,Content=m};
+ preview.Closed+=delegate{m.Close();preview=null;};
+ m.MediaEnded+=delegate{m.Position=TimeSpan.Zero;m.Play();};
+ m.MediaFailed+=delegate{if(preview!=null)preview.Close();Error("Windows no pudo reproducir este archivo. Prueba un MP4 con video H.264.");};
+ preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};preview.Show();m.Play();}
+ static string Serialize(){
+ var values=new[]{On("Audio")?1:0,(int)Get<Slider>("Volume").Value,On("Cut")?0:On("Fade")?1:2,(int)(Get<Slider>("Seconds").Value*1000),On("Cover")?0:On("Fit")?1:On("Native")?3:2,On("Shuffle")?1:0,On("Full")?1:0,On("Battery")?1:0};
+ return String.Join(" ",values)+"\n"+String.Join("\n",Items().Select(i=>(i.Enabled.IsChecked==true?"1|":"0|")+i.FileName));}
+
+ static List<string[]> displays=new List<string[]>();
+ static Dictionary<string,string> profiles=new Dictionary<string,string>();
+ static bool separate;
+ static string current="";
+ static void Detect(){
+ var info=new ProcessStartInfo(Player,"--screens"){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Home};
+ using(var proc=Process.Start(info)){if(!proc.WaitForExit(3500))throw new Exception("No se pudieron detectar los monitores.");}
+ var fresh=File.ReadAllLines(Path.Combine(Home,"screens.txt")).Select(v=>v.Split('|')).Where(v=>v.Length==7).ToList();
+ if(fresh.Count>0)displays=fresh;
+ if(displays.Count==0)throw new Exception("No hay pantallas disponibles.");
+ }
+ static bool Valid(string body){return body.Split('\n').Any(l=>l.StartsWith("1|")&&File.Exists(l.Substring(2)));}
+ static string Muted(string body){return "0"+body.Substring(1);}
+ static string Bundle(){
+ profiles[current]=Serialize();
+ string fallback=profiles[""];
+ if(separate&&!Valid(fallback))fallback=profiles.Values.FirstOrDefault(Valid)??fallback;
+ return fallback+"\n@"+(separate?"separate":"mirror")+"\n"+String.Join("",profiles.Where(k=>k.Key!="").Select(k=>"@"+k.Key+"\n"+k.Value+"\n"));
+ }
+ static Brush Tint(bool active){return new SolidColorBrush(active?Color.FromRgb(23,85,117):Color.FromRgb(47,54,64));}
+ static void DrawScreens(){
+ Get<Button>("Mirror").Background=Tint(!separate);Get<Button>("Separate").Background=Tint(separate);
+ Get<Button>("CopyMain").Visibility=separate&&current!=displays[0][0]?Visibility.Visible:Visibility.Collapsed;
+ var row=Get<StackPanel>("Screens");row.Children.Clear();
+ if(!separate){row.Children.Add(new TextBlock{Text=displays.Count+(displays.Count==1?" pantalla":" pantallas")+"   ·   "+String.Join("   /   ",displays.Select(m=>m[2]+" × "+m[3])),Foreground=Brushes.LightSkyBlue,Margin=new Thickness(6,0,0,0),VerticalAlignment=VerticalAlignment.Center});return;}
+ foreach(var m in displays){
+ var key=m[0];var label=m[6]=="1"?"Principal":(Int32.Parse(m[4])<0?"Izquierda":Int32.Parse(m[5])<0?"Arriba":Int32.Parse(m[4])>0?"Derecha":"Abajo");
+ var b=new Button{Content=label+"  "+m[2]+"×"+m[3],ToolTip=m[1]+"   ·   "+m[4]+", "+m[5],Margin=new Thickness(2,0,2,0),Padding=new Thickness(9,9,9,9),FontSize=13,Background=Tint(current==key)};
+ b.Click+=delegate{SwitchTo(key);};row.Children.Add(b);}
+ }
+ static void SwitchTo(string id){
+ if(!loading)profiles[current]=Serialize();
+ loading=true;current=id;separate=id!="";
+ if(!profiles.ContainsKey(id)){
+ var first=displays[0][0];
+ profiles[id]=id==first?profiles[""]:Muted(profiles.ContainsKey(first)?profiles[first]:profiles[""]);}
+ ReadBody(profiles[id]);DrawScreens();loading=false;Update();Refresh();}
+ static void Load(){
+ Detect();
+ string src=File.Exists(Draft)?Draft:Config;
+ string raw=(!test&&File.Exists(src))?File.ReadAllText(src).Replace("\r",""):Serialize();
+ var parts=raw.Split(new[]{"\n@"},StringSplitOptions.None);profiles[""]=parts[0];
+ foreach(string part in parts.Skip(1)){
+ int pos=part.IndexOf('\n');if(pos<1)continue;
+ string id=part.Substring(0,pos);if(id=="separate"){separate=true;continue;}if(id=="mirror")continue;
+ profiles[id]=part.Substring(pos+1).TrimEnd('\n');}
+ if(separate)current=displays[0][0];
+ if(!profiles.ContainsKey(current))profiles[current]=profiles[""];
+ ReadBody(profiles[current]);DrawScreens();
+ Set("Startup",File.Exists(Start));}
+ static void ReadBody(string body){
+ list.Items.Clear();
+ var lines=body.Split('\n');
+ int[] a=lines[0].Split(' ').Select(Int32.Parse).ToArray();
+ Set("Audio",a[0]==1);Get<Slider>("Volume").Value=a[1];Set(new[]{"Cut","Fade","Dark"}[a[2]],true);Get<Slider>("Seconds").Value=a[3]/1000.0;
+ Set(new[]{"Cover","Fit","Stretch","Native"}[a[4]],true);Set("Shuffle",a[5]==1);Set("Full",a[6]==1);Set("Battery",a[7]==1);
+ foreach(string line in lines.Skip(1))if(line.Length>2)list.Items.Add(new Item(line.Substring(2),line[0]=='1').Row);
+ if(list.Items.Count>0)list.SelectedIndex=0;}
+ static void Startup(){
+ if(test)return;
+ if(On("Startup"))File.Copy(Path.Combine(Home,"Inicio.lnk"),Start,true);
+ else if(File.Exists(Start))File.Delete(Start);}
+ static void Update(){
+ Get<TextBlock>("Level").Text=Get<Slider>("Volume").Value.ToString("0")+" %";
+ Get<TextBlock>("FadeTime").Text=Get<Slider>("Seconds").Value.ToString("0.0")+" s";
+ Get<Slider>("Seconds").IsEnabled=!On("Cut");Get<Slider>("Volume").IsEnabled=On("Audio");Changed();}
+ static void Page(int i){
+ for(int j=0;j<5;j++)Get<FrameworkElement>("Page"+j).Visibility=j==i?Visibility.Visible:Visibility.Collapsed;
+ Get<TextBlock>("Title").Text=Get<RadioButton>("Tab"+i).Content.ToString();Get<TextBlock>("Subtitle").Text=descriptions[i];}
+ static async System.Threading.Tasks.Task StopEngine(){
+ Send(3);for(int i=0;i<65&&Controller()!=IntPtr.Zero;i++)await System.Threading.Tasks.Task.Delay(55);
+ if(Controller()!=IntPtr.Zero)throw new Exception("El reproductor aún se está cerrando. Intenta de nuevo.");
+ paused=false;}
+ static async void Apply(bool start){
+ if(test)return;
+ if(start&&!Items().Any(i=>i.Enabled.IsChecked==true&&File.Exists(i.FileName))){Error("Selecciona al menos un MP4 disponible.");return;}
+ try{
+ win.IsEnabled=false;
+ if(preview!=null)preview.Close();
+ Changed();
+ if(start&&separate){foreach(var m in displays){
+ if(!profiles.ContainsKey(m[0]))profiles[m[0]]=Muted(Serialize());
+ if(!Valid(profiles[m[0]])){Error("Falta un MP4 disponible para "+m[1]+". Selecciona esa pantalla y añade un video.");return;}}}
+ await StopEngine();
+ if(start){
+ Write(Config,Bundle());Write(State,"Preparando el fondo…");
+ Process.Start(new ProcessStartInfo(Player){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true});
+ Note("Preparando el fondo…");
+ }else{if(File.Exists(Config))File.Delete(Config);Write(State,"Fondo detenido");Note("Fondo de Windows restaurado");}
+ }catch(Exception ex){Error(ex.Message);}finally{win.IsEnabled=true;}}
+ static void Capture(string file){
+ win.UpdateLayout();var root=(FrameworkElement)win.Content;var r=new RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,PixelFormats.Pbgra32);r.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(r));using(var f=File.Create(file))encoder.Save(f);}
+ [STAThread] static void Main(string[] args){
+ test=args.Contains("--check");if(test)Player=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"RustWallPlayer.exe");
+ try{
+ Directory.CreateDirectory(Home);
+ bool unique; using(var mutex=new Mutex(true,"Local\\RustWall.Settings."+Environment.UserName+(test?".test":""),out unique)){
+ if(!unique){var old=FindWindow(null,"RustWall");if(old!=IntPtr.Zero){ShowWindow(old,9);SetForegroundWindow(old);}return;}
+ var app=new Application();
+ using(var f=typeof(RustWall).Assembly.GetManifestResourceStream("Panel.xaml"))win=(Window)XamlReader.Load(f);
+ list=Get<ListBox>("Videos");list.SelectionChanged+=delegate{Changed();};
+ win.SourceInitialized+=delegate{int on=1;DwmSetWindowAttribute(new WindowInteropHelper(win).Handle,20,ref on,4);};
+ for(int j=0;j<5;j++){int i=j;Get<RadioButton>("Tab"+i).Checked+=delegate{Page(i);};}
+ Click("Add",Browse);Click("Choose",Browse);Click("Apply",()=>Apply(true));Click("Stop",()=>Apply(false));
+ Click("Pause",()=>{Send(1);paused=!paused;Refresh();});Click("Next",()=>Send(separate?100+displays.FindIndex(m=>m[0]==current):2));
+ Click("All",()=>{foreach(var item in Items())item.Enabled.IsChecked=true;Changed();});
+ Click("Only",()=>{foreach(var item in Items())item.Enabled.IsChecked=item==Selected();Changed();});
+ Click("Up",()=>Move(-1));Click("Down",()=>Move(1));Click("Preview",Preview);
+ Click("Remove",()=>{int i=list.SelectedIndex;if(i>=0)list.Items.RemoveAt(i);list.SelectedIndex=Math.Min(i,list.Items.Count-1);Changed();});
+ win.DragOver+=(s,e)=>{e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;};
+ win.Drop+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))Import((string[])e.Data.GetData(DataFormats.FileDrop));};
+ Load();
+ Click("Mirror",()=>SwitchTo(""));
+ Click("Separate",()=>SwitchTo(displays[0][0]));
+ Click("CopyMain",()=>{var id=displays[0][0];var source=profiles.ContainsKey(id)?profiles[id]:profiles[""];if(!Valid(source)){Error("Selecciona primero un video en la pantalla principal.");return;}
+ loading=true;ReadBody(Muted(source));loading=false;Update();Note("Lista copiada sin audio. Aplica el fondo para guardar.");});
+ if(!test)SystemEvents.DisplaySettingsChanged+=delegate{win.Dispatcher.BeginInvoke(new Action(()=>{try{Detect();SwitchTo(separate&&!displays.Any(m=>m[0]==current)?displays[0][0]:current);}catch(Exception ex){Note(ex.Message);}}));};
+ Page(0);loading=false;
+ foreach(var n in new[]{"Seconds","Volume"})Get<Slider>(n).ValueChanged+=delegate{Update();};
+ foreach(var n in new[]{"Audio","Full","Battery","Shuffle","Cover","Fit","Stretch","Native","Cut","Fade","Dark"})Get<System.Windows.Controls.Primitives.ToggleButton>(n).Click+=delegate{Update();};
+ Get<CheckBox>("Startup").Click+=delegate{try{Startup();Note(On("Startup")?"Inicio automático activado":"Inicio automático desactivado");}catch(Exception ex){Error(ex.Message);}};
+ Update();Refresh();
+ var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=delegate{Refresh();};timer.Start();
+ if(test){win.ShowInTaskbar=false;win.ShowActivated=false;win.Left=-5000;win.Top=-4000;win.WindowStartupLocation=WindowStartupLocation.Manual;
+ win.ContentRendered+=delegate{Capture("library.png");Import(new[]{Path.GetFullPath("test-wall.mp4"),Path.GetFullPath("test-wall2.mp4")});Capture("list.png");SwitchTo(displays[0][0]);if(displays.Count>1){SwitchTo(displays[1][0]);Items().First().Enabled.IsChecked=false;Set("Native",true);Update();}Capture("screens.png");Set("Tab1",true);Capture("settings.png");Set("Tab2",true);Set("Tab3",true);Set("Tab4",true);Capture("startup.png");File.WriteAllText("ui-ok.txt",Bundle());win.Close();};}
+ app.Run(win);}
+ }catch(Exception ex){if(test)File.WriteAllText("ui-error.txt",ex.ToString());else MessageBox.Show(ex.Message,"RustWall");}
+ }}
+
