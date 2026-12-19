@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod session;
+mod updates;
 use std::{
     env, fs,
     mem::{size_of, zeroed},
@@ -850,6 +851,7 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
     let mut summary = String::new();
     let mut msg: MSG = zeroed();
     let start = Instant::now();
+    let mut next_update = Instant::now() + Duration::from_secs(30);
     let mut last_check = Instant::now();
     // Kick off decoding now. A long single-clip polling interval should
     // only apply after the first frame has actually been presented.
@@ -862,6 +864,7 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
             }
             if !test && last_check.elapsed().as_secs() >= 2 {
                 last_check = Instant::now();
+                updates::poll(&mut next_update);
                 if IsWindow(parent) == 0 || IsWindow(h) == 0 {
                     break;
                 }

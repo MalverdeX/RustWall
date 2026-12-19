@@ -176,7 +176,27 @@ class RustWall {
  Get<TextBlock>("Level").Text=Get<Slider>("Volume").Value.ToString("0")+" %";
  Get<TextBlock>("FadeTime").Text=Get<Slider>("Seconds").Value.ToString("0.0")+" s";
  Get<Slider>("Seconds").IsEnabled=!On("Cut");Get<Slider>("Volume").IsEnabled=On("Audio");Changed();}
+ static string Updater {get{return Path.Combine(test?AppDomain.CurrentDomain.BaseDirectory:Home,"Actualizador.exe");}}
+ static void CheckUpdates(bool automatic){
+ if(test)return;
+ try{
+ var proc=Process.Start(new ProcessStartInfo(Updater,automatic?"--auto":""){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true});
+ proc.EnableRaisingEvents=true;
+ proc.Exited+=delegate{if(!win.Dispatcher.HasShutdownStarted)win.Dispatcher.BeginInvoke(new Action(UpdateLabel));proc.Dispose();};
+ }catch(Exception ex){if(!automatic)Error(ex.Message);}}
+ static void UpdateLabel(){
+ try{
+ var version=System.Reflection.AssemblyName.GetAssemblyName(Updater).Version;
+ Get<TextBlock>("Build").Text="RustWall   ·   v"+version.ToString(3);
+ string state=Path.Combine(Home,"update-version.txt");
+ string v=!test&&File.Exists(state)?File.ReadAllText(state).Trim():"";
+ Version next;
+ bool newer=v.StartsWith("v")&&Version.TryParse(v.Substring(1),out next)&&next>version;
+ Get<Button>("Updates").Content=newer?"Actualizar a "+v:"Buscar actualizaciones";
+ Get<TextBlock>("UpdateNote").Text=newer?"Hay una versión disponible en GitHub.":"Busca versiones en GitHub cada 12 horas.";
+ }catch(Exception){Get<TextBlock>("Build").Text="Actualizaciones";}}
  static void Page(int i){
+ if(i==4)UpdateLabel();
  for(int j=0;j<5;j++)Get<FrameworkElement>("Page"+j).Visibility=j==i?Visibility.Visible:Visibility.Collapsed;
  Get<TextBlock>("Title").Text=Get<RadioButton>("Tab"+i).Content.ToString();Get<TextBlock>("Subtitle").Text=descriptions[i];}
  static async System.Threading.Tasks.Task StopEngine(){
@@ -222,6 +242,11 @@ class RustWall {
  win.DragOver+=(s,e)=>{e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;};
  win.Drop+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))Import((string[])e.Data.GetData(DataFormats.FileDrop));};
  Load();
+ Click("Updates",()=>CheckUpdates(false));
+ UpdateLabel();
+ if(!test){
+ var checkTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(12)};
+ checkTimer.Tick+=delegate{checkTimer.Interval=TimeSpan.FromHours(12);CheckUpdates(true);};checkTimer.Start();}
  Click("Mirror",()=>SwitchTo(""));
  Click("Separate",()=>SwitchTo(displays[0][0]));
  Click("CopyMain",()=>{var id=displays[0][0];var source=profiles.ContainsKey(id)?profiles[id]:profiles[""];if(!Valid(source)){Error("Selecciona primero un video en la pantalla principal.");return;}

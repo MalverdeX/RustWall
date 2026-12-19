@@ -23,15 +23,29 @@ Fondos de pantalla en video para Windows 11 x64. El reproductor está escrito en
 
 RustWall usa los códecs de Windows. Para mayor compatibilidad se recomienda MP4 H.264 con audio AAC. Cuando cambia la disposición de monitores la reproducción puede reiniciarse. Si cambias un monitor de puerto, Windows puede asignarle otra identidad.
 
-## Actualizar y quitar
+## Instalación manual y desinstalación
 
 Elige **Inicio → Detener fondo**, cierra el panel e instala la nueva versión. Las listas se guardan en `%LOCALAPPDATA%\RustWall`. Para quitar la app, desactiva el inicio automático, detén el fondo, cierra el panel y elimina su acceso de Inicio y su carpeta si ya no necesitas las listas. Los MP4 originales permanecen en su ubicación.
+
+## Actualizaciones desde la aplicación
+
+Desde la versión 1.2.0, usa **Inicio → Buscar actualizaciones**. Si hay una versión más reciente, el botón muestra su número. Elige **Actualizar** para descargarla y reiniciar las aplicaciones que estaban activas. **Más tarde** conserva tu versión actual. Si usas una edición anterior a 1.2.0, instala esta versión manualmente una vez.
+
+Mientras se usa la aplicación, un proceso temporal consulta la última versión estable de GitHub cada 12 horas. La consulta manual se puede hacer en cualquier momento. No se envían listas, archivos personales ni ajustes. El actualizador compara el tamaño y la huella SHA-256 con los metadatos de GitHub antes de abrir el instalador. Esa comprobación depende de la seguridad del repositorio y no sustituye una firma del editor.
 
 ## Desarrollo
 
 En Windows x64 con Rust estable, Cargo, herramientas de compilación de Windows y .NET Framework 4.8, ejecuta `.\build.ps1` desde PowerShell. El instalador queda en `dist`. Puedes verificar la instalación temporal con `.\dist\Instalar-RustWall.exe --check`. El motor usa MediaPlayer y Windows Composition. El panel y el instalador se compilan con el compilador de .NET Framework. Consulta [los avisos de terceros](THIRD-PARTY.txt).
 
 También puedes probar [RustDock](https://github.com/MalverdeX/RustDock) para personalizar la barra de tareas.
+
+### Publicar una actualización
+
+1. Incrementa la versión de `Cargo.toml` con tres componentes numéricos. Actualiza `Cargo.lock` y confirma los cambios en Git.
+2. Ejecuta `.\build.ps1` y prueba `.\dist\Instalar-RustWall.exe --check`. La compilación asigna la misma versión al actualizador.
+3. Crea un borrador de GitHub Release con la etiqueta `vX.Y.Z` correspondiente al commit. Adjunta `Instalar-RustWall.exe` y `SHA256SUMS.txt` desde `dist`. Conserva el nombre exacto del instalador.
+4. Publica la release estable como la más reciente. Los commits, borradores y versiones preliminares no activan actualizaciones.
+5. Comprueba el archivo público ejecutando `.\dist\Actualizador.exe --verify`. La prueba descarga y verifica el instalador publicado sin ejecutarlo. El código de salida esperado es 0.
 
 ## Licencia
 
