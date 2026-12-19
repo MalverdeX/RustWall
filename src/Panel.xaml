@@ -59,16 +59,21 @@
 </DockPanel><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="Screens" Orientation="Horizontal" Margin="0,6,0,0"/></ScrollViewer>
 </StackPanel></Border></StackPanel>
 <Grid Grid.Row="1" Margin="27,0,27,20">
-<Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-<DockPanel Margin="0,0,0,10" x:Name="Tools">
+<Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+<DockPanel Margin="0,0,0,10">
+<Button x:Name="ScanFolder" Content="Actualizar" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7" ToolTip="Buscar archivos MP4 en la carpeta y sus subcarpetas"/>
+<Button x:Name="PickFolder" Content="Elegir carpeta" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7"/>
+<TextBox x:Name="LibraryRoot" Background="#222830" Foreground="White" CaretBrush="White" BorderBrush="#424C59" Padding="9,7" ToolTip="Pega la ruta de la carpeta y pulsa Enter"/>
+</DockPanel>
+<DockPanel Grid.Row="1" Margin="0,0,0,10" x:Name="Tools">
 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
 <Button x:Name="Preview" ToolTip="Vista previa" Style="{StaticResource Tool}" Content="&#xE768;"/>
 <Button x:Name="Up" ToolTip="Subir" Style="{StaticResource Tool}" Content="&#xE74A;"/>
 <Button x:Name="Down" ToolTip="Bajar" Style="{StaticResource Tool}" Content="&#xE74B;"/>
-<Button x:Name="Remove" ToolTip="Quitar de la lista sin borrar el archivo" Style="{StaticResource Tool}" Content="&#xE74D;" Foreground="#FFA69F"/>
+<Button x:Name="Remove" ToolTip="Quitar de Biblioteca sin borrar el archivo. Si está en la carpeta, volverá al actualizar." Style="{StaticResource Tool}" Content="&#xE74D;" Foreground="#FFA69F"/>
 </StackPanel><StackPanel Orientation="Horizontal"><Button x:Name="All" Content="Todos" Padding="12,6" Margin="0,0,6,0"/><Button x:Name="Only" Content="Solo este" Padding="12,6"/></StackPanel></DockPanel>
-<ListBox Grid.Row="1" x:Name="Videos"/>
-<Border x:Name="Empty" Grid.RowSpan="2" Background="#22262D" CornerRadius="12" BorderBrush="#39434F" BorderThickness="1" ClipToBounds="True">
+<ListBox Grid.Row="2" x:Name="Videos"/>
+<Border x:Name="Empty" Grid.Row="1" Grid.RowSpan="2" Background="#22262D" CornerRadius="12" BorderBrush="#39434F" BorderThickness="1" ClipToBounds="True">
 <Grid><Viewbox Stretch="UniformToFill" ClipToBounds="True" Opacity="0.86"><Canvas Width="640" Height="400">
 <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1"><GradientStop Color="#283447"/><GradientStop Offset="0.65" Color="#1B2737"/><GradientStop Offset="1" Color="#26334E"/></LinearGradientBrush></Canvas.Background>
 <Ellipse Width="332" Height="332" Canvas.Left="368" Canvas.Top="-140"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#275D8099"/><GradientStop Offset="1" Color="#0023508F"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
@@ -79,9 +84,9 @@
 </Canvas></Viewbox>
 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,47">
 <TextBlock Text="&#xE8B9;" FontFamily="Segoe Fluent Icons" FontSize="43" Foreground="{StaticResource Blue}" HorizontalAlignment="Center"/>
-<TextBlock Text="Arrastra aquí tus videos MP4" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,15,0,7"/>
+<TextBlock Text="Elige una carpeta de videos" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,15,0,7"/>
 <TextBlock Text="Elige un video o crea una lista para tu escritorio." Foreground="#C2CDD9" HorizontalAlignment="Center"/>
-<Button x:Name="Choose" Content="Explorar archivos" HorizontalAlignment="Center" Margin="0,19,0,0" Background="#35495F"/>
+<Button x:Name="Choose" Content="Elegir carpeta" HorizontalAlignment="Center" Margin="0,19,0,0" Background="#35495F"/>
 </StackPanel></Grid></Border>
 </Grid>
 <ScrollViewer Grid.Row="0" x:Name="Page1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>

@@ -305,7 +305,7 @@ partial class RustWall {
     win.Dispatcher.BeginInvoke(new Action(()=>{if(!busy||cancelled)return;var bar=Get<ProgressBar>("Meter");bar.IsIndeterminate=false;bar.Value=percent;Say(percent.ToString("0")+" %   ·   "+msg);}));
    }));
    // Keep the active playback list intact until the user assigns the new file.
-   outputAudio=sound;list.Items.Add(new Item(output,false).Row);Changed();ShowPart("Finished",true);
+   outputAudio=sound;if(!Items().Any(i=>Paths.Equals(i.FileName,output)))list.Items.Add(new Item(output,false).Row);Changed();ShowPart("Finished",true);
    Say("Guardado en Descargas › RustWall y añadido a la lista actual. "+Path.GetFileName(output));
   });
  }

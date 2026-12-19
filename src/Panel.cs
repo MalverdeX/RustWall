@@ -27,7 +27,7 @@ partial class RustWall {
  static bool test,loading=true,paused=false;
  static string note="";
  static DateTime until;
- static string[] descriptions={"Marca los videos que quieres reproducir en bucle.","Elige el encuadre y cómo pasar de un video al siguiente.","Configura el audio del fondo.","Reduce el consumo cuando el escritorio no está a la vista.","Decide qué ocurre al iniciar sesión.","Pega un enlace de YouTube o recorta un video local."};
+ static string[] descriptions={"Pulsa el número junto al video para asignarlo a esa pantalla.","Elige el encuadre y cómo pasar de un video al siguiente.","Configura el audio del fondo.","Reduce el consumo cuando el escritorio no está a la vista.","Decide qué ocurre al iniciar sesión.","Pega un enlace de YouTube o recorta un video local."};
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindowEx(IntPtr parent,IntPtr prev,string name,string text);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr FindWindow(string name,string text);
  [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,int m,IntPtr a,IntPtr b);
@@ -56,6 +56,7 @@ partial class RustWall {
  class Item{
  public string FileName;
  public CheckBox Enabled;
+ public StackPanel Targets=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,0,0)};
  public ListBoxItem Row;
  public Item(string file,bool check){
  FileName=file;
@@ -63,6 +64,7 @@ partial class RustWall {
  Enabled=new CheckBox{IsChecked=check,VerticalAlignment=VerticalAlignment.Center,ToolTip="Incluir en la reproducción"};
  Enabled.Click+=delegate{list.SelectedItem=Row;Changed();};
  grid.Children.Add(Enabled);
+ DockPanel.SetDock(Targets,Dock.Right);grid.Children.Add(Targets);
  var info=new FileInfo(file);
  var bytes=new TextBlock{VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.LightSlateGray,Margin=new Thickness(12,0,0,0),FontSize=12,Text=info.Exists?(info.Length<1048576?Math.Max(1,info.Length/1024).ToString()+" KB":(info.Length/1048576.0).ToString("0.#")+" MB"):"No disponible"};
  DockPanel.SetDock(bytes,Dock.Right);grid.Children.Add(bytes);
@@ -77,6 +79,7 @@ partial class RustWall {
  static IEnumerable<Item> Items(){return list.Items.Cast<ListBoxItem>().Select(x=>(Item)x.Tag);}
  static Item Selected(){return list.SelectedItem==null?null:(Item)((ListBoxItem)list.SelectedItem).Tag;}
  static void Changed(){
+ if(loading)return;
  int n=list.Items.Count;int i=list.SelectedIndex;
  Get<Border>("Empty").Visibility=n==0?Visibility.Visible:Visibility.Collapsed;
  Get<DockPanel>("Tools").Visibility=n==0?Visibility.Collapsed:Visibility.Visible;
@@ -87,7 +90,7 @@ partial class RustWall {
  if(!loading){
  string saved=Bundle();
  if(!test)Write(Draft,saved);
- UpdateScreenNames();}}
+ SaveLibrary();Targets();UpdateScreenNames();}}
  static void Write(string file,string text){
  string tmp=file+".tmp";File.WriteAllText(tmp,text,new UTF8Encoding(false));if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);}
  static void Import(string[] paths){
@@ -136,6 +139,7 @@ partial class RustWall {
  static string Muted(string body){return "0"+body.Substring(1);}
  static string Bundle(){
  profiles[current]=Serialize();
+ foreach(var id in profiles.Keys.ToArray())if(id!=current)profiles[id]=SharedBody(profiles[id]);
  string fallback=profiles[""];
  if(separate&&!Valid(fallback))fallback=profiles.Values.FirstOrDefault(Valid)??fallback;
  return fallback+"\n@"+(separate?"separate":"mirror")+"\n"+String.Join("",profiles.Where(k=>k.Key!="").Select(k=>"@"+k.Key+"\n"+k.Value+"\n"));
@@ -194,15 +198,15 @@ partial class RustWall {
  profiles[id]=part.Substring(pos+1).TrimEnd('\n');}
  if(separate)current=displays[0][0];
  if(!profiles.ContainsKey(current))profiles[current]=profiles[""];
- ReadBody(profiles[current]);DrawScreens();}
+ LoadLibrary();ReadBody(profiles[current]);DrawScreens();}
  static void ReadBody(string body){
- list.Items.Clear();
  var lines=body.Split('\n');
  int[] a=lines[0].Split(' ').Select(Int32.Parse).ToArray();
  Set("Audio",a[0]==1);Get<Slider>("Volume").Value=a[1];Set(new[]{"Cut","Fade","Dark"}[a[2]],true);Get<Slider>("Seconds").Value=a[3]/1000.0;
  Set(new[]{"Cover","Fit","Stretch","Native"}[a[4]],true);Set("Shuffle",a[5]==1);Set("Full",a[6]==1);Set("Battery",a[7]==1);
- foreach(string line in lines.Skip(1))if(line.Length>2)list.Items.Add(new Item(line.Substring(2),line[0]=='1').Row);
- if(list.Items.Count>0)list.SelectedIndex=0;}
+ var active=new HashSet<string>(FilesIn(body,true),Paths);
+ foreach(var item in Items())item.Enabled.IsChecked=active.Contains(item.FileName);
+ if(list.Items.Count>0&&list.SelectedIndex<0)list.SelectedIndex=0;}
  static void Startup(){
  if(test)return;
  if(On("Startup"))File.Copy(Path.Combine(Home,"Inicio.lnk"),Start,true);
@@ -234,12 +238,43 @@ partial class RustWall {
  if(i==4)UpdateLabel();if(i==5)CheckTools();
  for(int j=0;j<6;j++)Get<FrameworkElement>("Page"+j).Visibility=j==i?Visibility.Visible:Visibility.Collapsed;
  Get<TextBlock>("Title").Text=Get<RadioButton>("Tab"+i).Content.ToString();Get<TextBlock>("Subtitle").Text=descriptions[i];}
+ [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint pid);
  static async System.Threading.Tasks.Task StopEngine(){
- Send(3);for(int i=0;i<65&&Controller()!=IntPtr.Zero;i++)await System.Threading.Tasks.Task.Delay(55);
- if(Controller()!=IntPtr.Zero)throw new Exception("El reproductor aún se está cerrando. Intenta de nuevo.");
+ var handle=Controller();
+ for(int i=0;i<40&&handle==IntPtr.Zero;i++){
+  bool found=false;
+  foreach(var proc in Process.GetProcessesByName("RustWallPlayer"))using(proc){
+   try{if(proc.SessionId==Process.GetCurrentProcess().SessionId&&String.Equals(proc.MainModule.FileName,Player,StringComparison.OrdinalIgnoreCase))found=true;}catch(InvalidOperationException){}
+  }
+  if(!found)break;
+  await System.Threading.Tasks.Task.Delay(50);handle=Controller();
+ }
+ if(handle!=IntPtr.Zero){
+  uint pid;GetWindowThreadProcessId(handle,out pid);
+  Process old=null;
+  try{old=Process.GetProcessById((int)pid);}catch(ArgumentException){}
+  using(old){
+   Send(3);
+   // The session mutex lives until process exit, longer than the control window.
+   if(old!=null&&!await System.Threading.Tasks.Task.Run(()=>old.WaitForExit(8000)))
+    throw new Exception("El reproductor anterior sigue cerrándose. Vuelve a aplicar el fondo.");
+  }
+ }
+ if(Controller()!=IntPtr.Zero)throw new Exception("El reproductor sigue activo. Vuelve a intentarlo.");
  paused=false;}
  static void StartPlayer(){
- Process.Start(new ProcessStartInfo(Player){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true});}
+ using(var p=Process.Start(new ProcessStartInfo(Player){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true})){}}
+ static async System.Threading.Tasks.Task StartAndCheck(){
+ for(int attempt=0;attempt<2;attempt++){
+  StartPlayer();
+  for(int i=0;i<60;i++){
+   await System.Threading.Tasks.Task.Delay(50);
+   if(Controller()!=IntPtr.Zero)return;
+  }
+  if(File.Exists(State)&&!File.ReadAllText(State).StartsWith("Preparando"))break;
+ }
+ throw new Exception("No se pudo iniciar el reproductor. Revisa los archivos seleccionados.");
+ }
  static async void Apply(bool start,bool autoStart=false){
  if(test)return;
  if(start&&!Items().Any(i=>i.Enabled.IsChecked==true&&File.Exists(i.FileName))){Error("Selecciona al menos un MP4 disponible.");return;}
@@ -249,11 +284,11 @@ partial class RustWall {
  Changed();
  if(start&&separate){foreach(var m in displays){
  if(!profiles.ContainsKey(m[0]))profiles[m[0]]=Muted(Serialize());
- if(!Valid(profiles[m[0]])){Error("Falta un MP4 disponible para "+m[1]+". Selecciona esa pantalla y añade un video.");return;}}}
+ if(!Valid(profiles[m[0]])){Error("Asigna un video a la pantalla "+(displays.IndexOf(m)+1)+" usando los botones numerados de Biblioteca.");return;}}}
  await StopEngine();
  if(start){
  Write(Config,Bundle());Write(State,"Preparando el fondo…");
- StartPlayer();
+ await StartAndCheck();
  if(autoStart){
  Set("Startup",true);
  try{Startup();}finally{Set("Startup",File.Exists(Start));}
@@ -275,7 +310,7 @@ partial class RustWall {
  list=Get<ListBox>("Videos");list.SelectionChanged+=delegate{Changed();};
  win.SourceInitialized+=delegate{int on=1;DwmSetWindowAttribute(new WindowInteropHelper(win).Handle,20,ref on,4);};
  for(int j=0;j<6;j++){int i=j;Get<RadioButton>("Tab"+i).Checked+=delegate{Page(i);};}
- MediaSetup();
+ LibrarySetup();MediaSetup();
  Click("AutoApply",()=>Apply(true,true));
  bool ending=false;
  app.SessionEnding+=delegate{ending=true;};
@@ -286,7 +321,7 @@ partial class RustWall {
  if(Controller()==IntPtr.Zero&&File.Exists(Config)){
  try{StartPlayer();}catch(Exception ex){Error(ex.Message);}
  }};
- Click("Add",Browse);Click("Choose",Browse);Click("Apply",()=>Apply(true));Click("Stop",()=>Apply(false));
+ Click("Add",Browse);Click("Choose",ChooseFolder);Click("Apply",()=>Apply(true));Click("Stop",()=>Apply(false));
  Click("Pause",()=>{Send(1);paused=!paused;Refresh();});Click("Next",()=>Send(separate?100+displays.FindIndex(m=>m[0]==current):2));
  Click("All",()=>{foreach(var item in Items())item.Enabled.IsChecked=true;Changed();});
  Click("Only",()=>{foreach(var item in Items())item.Enabled.IsChecked=item==Selected();Changed();});
@@ -311,24 +346,40 @@ partial class RustWall {
  foreach(var n in new[]{"Audio","Full","Battery","Shuffle","Cover","Fit","Stretch","Native","Cut","Fade","Dark"})Get<System.Windows.Controls.Primitives.ToggleButton>(n).Click+=delegate{Update();};
  Get<CheckBox>("Startup").Click+=delegate{try{Startup();Note(On("Startup")?"Inicio automático activado":"Inicio automático desactivado");}catch(Exception ex){Set("Startup",File.Exists(Start));Error(ex.Message);}};
  Update();Refresh();
+ if(!test)win.Loaded+=delegate{if(root!="")Scan(root);};
  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=delegate{Refresh();};timer.Start();
  if(test){win.ShowInTaskbar=false;win.ShowActivated=false;win.Left=-5000;win.Top=-4000;win.WindowStartupLocation=WindowStartupLocation.Manual;
- win.ContentRendered+=delegate{Capture("library.png");Import(new[]{Path.GetFullPath("test-wall.mp4"),Path.GetFullPath("test-wall2.mp4")});Capture("list.png");SwitchTo(displays[0][0]);if(displays.Count>1){SwitchTo(displays[1][0]);Items().First().Enabled.IsChecked=false;Set("Native",true);Update();}Capture("screens.png");Set("Tab1",true);Capture("settings.png");Set("Tab2",true);Set("Tab3",true);Set("Tab4",true);Capture("startup.png");Set("Tab5",true);ShowSource(new SourceInfo{title="Prueba de intervalo",duration=597,audio=new StreamInfo(),formats=new[]{new StreamInfo{height=720}}},false);
+ win.ContentRendered+=async delegate{Capture("library.png");Import(new[]{Path.GetFullPath("test-wall.mp4"),Path.GetFullPath("test-wall2.mp4")});Capture("list.png");SwitchTo(displays[0][0]);if(displays.Count>1){SwitchTo(displays[1][0]);Items().First().Enabled.IsChecked=false;Set("Native",true);Update();}Capture("screens.png");Set("Tab1",true);Capture("settings.png");Set("Tab2",true);Set("Tab3",true);Set("Tab4",true);Capture("startup.png");Set("Tab5",true);ShowSource(new SourceInfo{title="Prueba de intervalo",duration=597,audio=new StreamInfo(),formats=new[]{new StreamInfo{height=720}}},false);
  Box("InTime").Text="02:04";Box("OutTime").Text="02:07.500";
  if(!Get<Button>("Export").IsEnabled||Get<ComboBox>("Resolution").SelectedIndex!=0)throw new Exception("Intervalo incorrecto");
  Capture("downloads.png");Set("Tab0",true);if(displays.Count>1){
  var first=displays[0][0];var second=displays[1][0];
  var a=Path.GetFullPath("test-wall.mp4");var b=Path.GetFullPath("test-wall2.mp4");
- SwitchTo(first);AssignVideo(a);SwitchTo(second);AssignVideo(b);
+ AssignTo(first,a);AssignTo(second,b);if(Items().Count()!=2)throw new Exception("Biblioteca incorrecta");
  string saved=Bundle();Capture("assigned.png");SwitchTo("");Restore(saved);loading=false;
- if(!separate||current!=first||Items().Single(i=>i.Enabled.IsChecked==true).FileName!=a)throw new Exception("Principal incorrecta");
+ if(Items().Count()!=2||!separate||current!=first||Items().Single(i=>i.Enabled.IsChecked==true).FileName!=a)throw new Exception("Principal incorrecta");
  SwitchTo(second);
- if(Items().Single(i=>i.Enabled.IsChecked==true).FileName!=b)throw new Exception("Secundaria incorrecta");
+ if(Items().Count()!=2||Items().Single(i=>i.Enabled.IsChecked==true).FileName!=b)throw new Exception("Secundaria incorrecta");
  File.WriteAllText("check.cfg",Bundle());
  SwitchTo("");Restore(Bundle());loading=false;
  if(separate)throw new Exception("Modo duplicado incorrecto");
  Restore(saved);loading=false;
- }File.WriteAllText("ui-ok.txt",Bundle());win.Close();};}
+ }
+ if(File.Exists("watch-test.txt")){
+  var folder=Path.Combine(Environment.CurrentDirectory,"watch-test");
+  Directory.CreateDirectory(folder);
+  Scan(folder);
+  await System.Threading.Tasks.Task.Delay(600);
+  var sample=Path.Combine(folder,"sample.MP4");
+  int before=list.Items.Count;
+  File.Copy("test-wall.mp4",sample);
+  await System.Threading.Tasks.Task.Delay(1400);
+  bool added=list.Items.Count==before+1;
+  File.Move(sample,sample+".done");
+  await System.Threading.Tasks.Task.Delay(1400);
+  File.WriteAllText("watch-result.txt",added&&list.Items.Count==before?"PASS":"FAIL");
+ }
+ File.WriteAllText("ui-ok.txt",Bundle());win.Close();};}
  app.Run(win);}
  }catch(Exception ex){if(test)File.WriteAllText("ui-error.txt",ex.ToString());else MessageBox.Show(ex.Message,"RustWall");}
  }}

@@ -21,12 +21,18 @@ RustWall guarda un nuevo MP4 H.264 en la carpeta Descargas/RustWall, con audio A
 
 El reproductor de fondos sigue siendo independiente. Las herramientas externas solo hacen falta en Descargas. El botón de instalación usa WinGet para instalar FFmpeg con ffprobe, Deno y yt-dlp. También puedes instalarlos por tu cuenta y añadirlos al PATH. Para actualizar el extractor ejecuta `winget upgrade --id yt-dlp.yt-dlp --exact`. El análisis envía el identificador del video a YouTube y solicita la miniatura. No se usan cookies del navegador.
 
+## Biblioteca compartida
+
+En **Biblioteca**, pulsa **Elegir carpeta** o pega una ruta y pulsa Enter. RustWall busca los MP4 de la carpeta y sus subcarpetas al abrir el panel y detecta cambios mientras está abierto. **Actualizar** repite la búsqueda. También puedes añadir videos individuales.
+
+Para asignar fondos distintos, pulsa el número del monitor junto a cada video y después **Aplicar fondo**. Por ejemplo, pulsa **1** junto al primer video y **2** junto al segundo. La biblioteca es la misma para todas las pantallas. Las casillas permiten elegir varios videos para el monitor seleccionado.
+
 ## Varias pantallas
 
 | Modo | Comportamiento |
 | --- | --- |
 | Duplicar | Una reproducción sincronizada en todas las pantallas, con una sola pista de audio. |
-| Por pantalla | Una lista independiente para cada monitor, con su propio encuadre, volumen y transiciones. |
+| Por pantalla | Una selección independiente para cada monitor, con su propio encuadre, volumen y transiciones. |
 | Copiar principal | Copia los ajustes y la lista al monitor elegido. El audio de la copia empieza silenciado. |
 
 **Original 1:1** centra la imagen sin estirarla. Si las resoluciones no coinciden, puede dejar márgenes o recortar. Usa **Ajustar** para ver todo el cuadro o **Rellenar** para cubrir toda la pantalla. Puedes elegir corte, fundido o paso a negro, y pausar al usar batería o aplicaciones a pantalla completa.
