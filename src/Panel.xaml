@@ -36,6 +36,7 @@
 <StackPanel>
 <TextBlock Text="Fondo de pantalla" Style="{StaticResource Section}"/>
 <RadioButton x:Name="Tab0" Style="{StaticResource Nav}" Content="Biblioteca" Tag="&#xE8B9;" IsChecked="True"/>
+<RadioButton x:Name="Tab5" Style="{StaticResource Nav}" Content="Descargas" Tag="&#xE896;"/>
 <RadioButton x:Name="Tab1" Style="{StaticResource Nav}" Content="Reproducción" Tag="&#xE768;"/>
 <RadioButton x:Name="Tab2" Style="{StaticResource Nav}" Content="Sonido" Tag="&#xE767;"/>
 <TextBlock Text="Preferencias" Style="{StaticResource Section}"/>
@@ -99,6 +100,29 @@
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Full" IsChecked="True" Content="Pausar si una aplicación cubre la pantalla"/><TextBlock Text="Ahorra recursos durante juegos y videos a pantalla completa." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Battery" Content="Pausar cuando el equipo use la batería"/><TextBlock Text="El fondo se reanuda al conectar el cargador." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
 <TextBlock Text="RustWall pausa el video al bloquear Windows. Al cerrar este menú, solo queda activo el reproductor del fondo." Style="{StaticResource Small}" Margin="4,10,5,0"/></StackPanel>
+<ScrollViewer x:Name="Page5" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,0,8,0">
+<StackPanel.Resources>
+<Style TargetType="TextBox"><Setter Property="Background" Value="#161A20"/><Setter Property="Foreground" Value="#F3F6FA"/><Setter Property="CaretBrush" Value="White"/><Setter Property="BorderBrush" Value="#414955"/><Setter Property="Padding" Value="9,7"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+</StackPanel.Resources>
+<StackPanel x:Name="Sources">
+<DockPanel><Button x:Name="Inspect" DockPanel.Dock="Right" Content="Analizar" Margin="8,0,0,0" Style="{StaticResource Primary}"/><TextBox x:Name="Link" ToolTip="Enlace de YouTube" VerticalContentAlignment="Center"/></DockPanel>
+<StackPanel Orientation="Horizontal" Margin="0,8,0,10"><Button x:Name="Local" Content="Recortar archivo…" Padding="12,7"/><Button x:Name="FromList" Content="Usar video de Biblioteca" Padding="12,7" Margin="7,0,0,0"/><Button x:Name="Folder" Content="Abrir carpeta" Padding="12,7" Margin="7,0,0,0"/></StackPanel>
+</StackPanel>
+<Border x:Name="Editor" Visibility="Collapsed" Background="#242932" CornerRadius="10" Padding="14">
+<StackPanel>
+<DockPanel><Image x:Name="Thumb" Width="116" Height="66" Margin="0,0,14,0" Stretch="UniformToFill"/><StackPanel VerticalAlignment="Center"><TextBlock x:Name="ClipTitle" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/><TextBlock x:Name="ClipInfo" Foreground="{StaticResource Blue}" Margin="0,5,0,0"/></StackPanel></DockPanel>
+<StackPanel Orientation="Horizontal" Margin="0,12,0,9">
+<TextBlock Text="Desde" VerticalAlignment="Center"/><TextBox x:Name="InTime" Width="94" Margin="8,0,14,0"/><TextBlock Text="Hasta" VerticalAlignment="Center"/><TextBox x:Name="OutTime" Width="94" Margin="8,0,12,0"/>
+<Button x:Name="Whole" Content="Completo" Padding="11,7"/><TextBlock x:Name="Length" Margin="12,0,0,0" Foreground="{StaticResource Blue}" VerticalAlignment="Center"/>
+</StackPanel>
+<DockPanel><Button x:Name="Export" DockPanel.Dock="Right" Content="Descargar MP4" Style="{StaticResource Primary}"/><StackPanel Orientation="Horizontal"><ComboBox x:Name="Resolution" Width="108" VerticalContentAlignment="Center" Margin="0,0,12,0"/><CheckBox x:Name="Sound" Content="Incluir audio" VerticalAlignment="Center"/></StackPanel></DockPanel>
+</StackPanel></Border>
+<DockPanel Margin="0,9,0,0"><Button x:Name="CancelJob" Visibility="Collapsed" DockPanel.Dock="Right" Content="Cancelar"/><StackPanel><ProgressBar x:Name="Meter" Visibility="Collapsed" Height="5" BorderThickness="0" Background="#323B45" Foreground="{StaticResource Blue}" Margin="0,5,10,7"/><TextBlock x:Name="Job" TextWrapping="Wrap" Foreground="#BBDDF2"/></StackPanel></DockPanel>
+<StackPanel x:Name="Finished" Orientation="Horizontal" Visibility="Collapsed" Margin="0,9,0,0"><Button x:Name="UseClip" Content="Asignar a pantalla seleccionada" Style="{StaticResource Primary}"/><Button x:Name="ViewClip" Content="Vista previa" Margin="8,0,0,0"/></StackPanel>
+<TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" Margin="0,10,0,6" Text="Usa videos propios o autorizados. Indica minutos y segundos (02:15) u horas, minutos y segundos (01:02:15). El original se conserva."/>
+<Button x:Name="ToolsInstall" HorizontalAlignment="Left" Content="Instalar herramientas con WinGet" Visibility="Collapsed"/>
+</StackPanel></ScrollViewer>
 <ScrollViewer x:Name="Page4" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
 <Border Style="{StaticResource Card}"><DockPanel>
 <Button x:Name="Updates" DockPanel.Dock="Right" Content="Buscar actualizaciones" Style="{StaticResource Primary}" Padding="12,9" VerticalAlignment="Center"/>

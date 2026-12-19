@@ -11,6 +11,16 @@ Fondos de pantalla en video para Windows 11 x64. El reproductor está escrito en
 3. Marca los archivos, ordénalos y pulsa **Aplicar fondo**. Cierra el panel cuando quieras.
 4. Si quieres que el fondo vuelva al iniciar sesión, activa la opción en **Inicio**.
 
+## Descargas y recortes
+
+Abre **Descargas** y pega el enlace de un video público de YouTube que tengas permiso para descargar. Pulsa **Analizar** y selecciona una de las resoluciones disponibles. Para recortar un video local, usa **Recortar archivo** o selecciona uno en Biblioteca y pulsa **Usar video de Biblioteca**.
+
+**Desde** y **Hasta** admiten segundos, minutos y segundos u horas, minutos y segundos. Por ejemplo, de `02:04` a `02:07.500` se guardan 3,5 segundos. **Completo** restablece el intervalo. La descarga usa búsqueda en la fuente y puede necesitar datos adicionales por el índice y los fotogramas clave. Solo se admiten pistas HTTPS compatibles con acceso por tiempo. Los enlaces temporales pueden caducar y requerir un nuevo análisis.
+
+RustWall guarda un nuevo MP4 H.264 en la carpeta Vídeos/RustWall, con audio AAC opcional. La exportación recodifica el video y puede tardar, especialmente en 4K. El indicador muestra la velocidad de procesamiento y el tiempo restante estimado. El resultado se añade sin marcar a la lista actual. Para usarlo, selecciona el monitor, pulsa **Asignar a pantalla seleccionada** y después **Aplicar fondo**. Para escuchar el audio del fondo, actívalo también en Sonido.
+
+El reproductor de fondos sigue siendo independiente. Las herramientas externas solo hacen falta en Descargas. El botón de instalación usa WinGet para instalar FFmpeg con ffprobe, Deno y yt-dlp. También puedes instalarlos por tu cuenta y añadirlos al PATH. Para actualizar el extractor ejecuta `winget upgrade --id yt-dlp.yt-dlp --exact`. El análisis envía el identificador del video a YouTube y solicita la miniatura. No se usan cookies del navegador.
+
 ## Varias pantallas
 
 | Modo | Comportamiento |
