@@ -32,3 +32,7 @@ Elige **Inicio → Detener fondo**, cierra el panel e instala la nueva versión.
 En Windows x64 con Rust estable, Cargo, herramientas de compilación de Windows y .NET Framework 4.8, ejecuta `.\build.ps1` desde PowerShell. El instalador queda en `dist`. Puedes verificar la instalación temporal con `.\dist\Instalar-RustWall.exe --check`. El motor usa MediaPlayer y Windows Composition. El panel y el instalador se compilan con el compilador de .NET Framework. Consulta [los avisos de terceros](THIRD-PARTY.txt).
 
 También puedes probar [RustDock](https://github.com/MalverdeX/RustDock) para personalizar la barra de tareas.
+
+## Licencia
+
+El código propio de RustWall se distribuye bajo la [licencia MIT](LICENSE). Puedes usarlo, modificarlo y redistribuirlo conservando el aviso de copyright y el texto de la licencia. Los componentes de terceros conservan sus licencias originales.
