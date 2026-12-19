@@ -48,14 +48,15 @@
 <StackPanel><TextBlock x:Name="Title" FontSize="25" FontWeight="SemiBold" Text="Biblioteca"/><TextBlock x:Name="Subtitle" Margin="0,6,12,0" Style="{StaticResource Small}"/></StackPanel>
 </DockPanel>
 <Border Margin="27,0,27,14" Background="#21262E" CornerRadius="10" Padding="7">
-<DockPanel>
+<StackPanel><DockPanel LastChildFill="False">
 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
 <Button x:Name="Mirror" Content="Duplicar" Padding="13,9" ToolTip="Mismo video sincronizado y una sola pista de audio"/>
 <Button x:Name="Separate" Content="Por pantalla" Margin="5,0,10,0" Padding="13,9" ToolTip="Una lista, encuadre y sonido para cada pantalla"/>
 </StackPanel>
+<Button x:Name="Assign" DockPanel.Dock="Right" Content="Asignar MP4" Padding="10,8" Margin="5,0,0,0" ToolTip="Selecciona un solo video para la pantalla marcada. Los demás se conservan en la lista."/>
 <Button x:Name="CopyMain" DockPanel.Dock="Right" Content="Copiar principal" Padding="10,8" Margin="5,0,0,0" ToolTip="Copiar la lista y los ajustes de la pantalla principal, sin duplicar el audio"/>
-<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="Screens" Orientation="Horizontal" VerticalAlignment="Center"/></ScrollViewer>
-</DockPanel></Border></StackPanel>
+</DockPanel><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="Screens" Orientation="Horizontal" Margin="0,6,0,0"/></ScrollViewer>
+</StackPanel></Border></StackPanel>
 <Grid Grid.Row="1" Margin="27,0,27,20">
 <Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
 <DockPanel Margin="0,0,0,10" x:Name="Tools">
