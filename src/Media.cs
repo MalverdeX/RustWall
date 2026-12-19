@@ -23,7 +23,7 @@ partial class RustWall {
   public double? tbr {get;set;}
  }
  class SourceInfo {
-  public string title,thumbnail,local;
+  public string title,thumbnail,local,videoId;
   public double duration;
   public StreamInfo[] formats;
   public StreamInfo audio;
@@ -33,9 +33,14 @@ partial class RustWall {
  static bool outputAudio;
  static bool busy;
  static volatile bool cancelled;
- static volatile Process child;
+
  static readonly CultureInfo inv=CultureInfo.InvariantCulture;
- static string VideosDir {get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),"RustWall");}}
+ static string VideosDir {get{
+  const string key=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";
+  var dir=Registry.GetValue(key,"{374DE290-123F-4565-9164-39C4925E467B}",null) as string;
+  if(String.IsNullOrWhiteSpace(dir))dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
+  return Path.Combine(Environment.ExpandEnvironmentVariables(dir),"RustWall");
+ }}
  static TextBox Box(string id){return Get<TextBox>(id);}
  static void Say(string msg){Get<TextBlock>("Job").Text=msg;}
  static string Tool(string name){
@@ -53,32 +58,61 @@ partial class RustWall {
   if(s.IndexOfAny(new[]{'"','\r','\n','\0'})>=0)throw new Exception("Ruta o enlace no válido.");
   return "\""+s+"\"";
  }
- static string ExecTool(string exe,string args,Action<string> progress=null){
+ static string ExecTool(string exe,string args,Action<string> progress=null,string cwd=null){
   if(cancelled)throw new OperationCanceledException();
   var file=Tool(exe);
   if(file==null)throw new Exception("Falta "+exe+". Instala las herramientas de descarga.");
-  var psi=new ProcessStartInfo(file,args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,WorkingDirectory=Home};
+  var psi=new ProcessStartInfo(file,args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,WorkingDirectory=cwd??Home};
   var deno=Tool("deno");
   if(deno!=null)psi.EnvironmentVariables["PATH"]=Path.GetDirectoryName(deno)+";"+psi.EnvironmentVariables["PATH"];
   using(var proc=Process.Start(psi)){
-   child=proc;
-   try{
-    if(cancelled&&!proc.HasExited)proc.Kill();
-    var err=proc.StandardError.ReadToEndAsync();
-    var data=new StringBuilder();string line;
-    while((line=proc.StandardOutput.ReadLine())!=null){
-     if(progress!=null)progress(line);else data.AppendLine(line);
+
+   {
+    var clock=Stopwatch.StartNew();
+    long last=0,lastPosition=-1;
+    var data=new StringBuilder();
+    var errors=new StringBuilder();
+    object gate=new object();
+    Action<string,bool> receive=(line,stderr)=>{
+     if(line==null)return;
+     lock(gate){
+      bool tick=line.StartsWith("out_time_us=")||line.StartsWith("[download]");
+      long us=0;
+      bool advanced=line.StartsWith("out_time_us=")&&long.TryParse(line.Substring(12),out us)&&us>lastPosition;
+      if(advanced)lastPosition=us;
+      if(advanced||line.StartsWith("[download]")||(!stderr&&progress==null))
+       System.Threading.Interlocked.Exchange(ref last,clock.ElapsedMilliseconds);
+      if(stderr&&!tick){if(errors.Length>32000)errors.Remove(0,16000);errors.AppendLine(line);}
+      if(progress!=null){if(!stderr||tick)progress(line);}
+      else if(!stderr)data.AppendLine(line);
+     }
+    };
+    proc.OutputDataReceived+=(o,e)=>receive(e.Data,false);
+    proc.ErrorDataReceived+=(o,e)=>receive(e.Data,true);
+    proc.BeginOutputReadLine();proc.BeginErrorReadLine();
+    while(!proc.WaitForExit(250)){
+     if(!cancelled&&clock.ElapsedMilliseconds-System.Threading.Interlocked.Read(ref last)<(exe=="winget"?180000:45000))continue;
+     if(!proc.HasExited){
+      var stop=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"taskkill.exe"),"/PID "+proc.Id+" /T /F"){UseShellExecute=false,CreateNoWindow=true};
+      using(var killer=Process.Start(stop))killer.WaitForExit(4000);
+      if(!proc.HasExited)proc.Kill();
+     }
+     if(cancelled)throw new OperationCanceledException();
+     throw new TimeoutException("Sin avance durante 45 segundos. Comprueba la conexión y vuelve a intentarlo.");
     }
     proc.WaitForExit();
     if(cancelled)throw new OperationCanceledException();
     if(proc.ExitCode!=0){
-     var reason=err.Result;
+     var reason=errors.ToString();
      if(reason.Contains("Private video")||reason.Contains("Sign in"))throw new Exception("YouTube requiere iniciar sesión o restringe este video. Prueba otro enlace público.");
+     if(reason.Contains("Permission denied")||reason.Contains("Error opening output"))throw new Exception("No se pudo escribir el MP4. Comprueba los permisos de Descargas y la protección de carpetas de Windows.");
+     if(reason.Contains("No space left"))throw new Exception("No hay espacio suficiente para guardar el video.");
+     if(reason.Contains("Requested format is not available"))throw new Exception("Esta resolución ya no está disponible. Vuelve a analizar el enlace.");
      if(reason.Contains("403"))throw new Exception("YouTube rechazó la descarga. Vuelve a analizar el enlace o actualiza yt-dlp.");
      throw new Exception(exe=="yt-dlp"?"No se pudo analizar el video. Comprueba el enlace, la conexión y la versión de yt-dlp.":exe=="winget"?"WinGet no pudo completar la instalación. Comprueba el instalador de aplicaciones de Windows.":"No se pudo procesar el video. Comprueba el archivo, el espacio disponible o prueba otra calidad.");
     }
     return data.ToString();
-   }finally{child=null;}
+   }
   }
  }
  static string VideoId(string link){
@@ -92,9 +126,6 @@ partial class RustWall {
   }
   return Regex.IsMatch(id,@"^[a-zA-Z0-9_-]{11}$")?id:null;
  }
- static bool Direct(StreamInfo f){
-  Uri u;return f.protocol=="https"&&Uri.TryCreate(f.url,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.Host.EndsWith(".googlevideo.com",StringComparison.OrdinalIgnoreCase)&&u.IsDefaultPort;
- }
  static SourceInfo ReadSource(string value,bool local){
   if(local){
    var time=ExecTool("ffprobe","-v error -show_entries format=duration -of default=nw=1:nk=1 "+Quote(value));
@@ -106,13 +137,13 @@ partial class RustWall {
   if(id==null)throw new Exception("Pega un enlace de video de YouTube o youtu.be.");
   var json=ExecTool("yt-dlp","--ignore-config --no-playlist --no-cache-dir --no-warnings --encoding utf-8 --socket-timeout 15 --retries 1 --dump-single-json https://www.youtube.com/watch?v="+id);
   var info=new JavaScriptSerializer{MaxJsonLength=32000000}.Deserialize<SourceInfo>(json);
-  info.local=null;
+  info.local=null;info.videoId=id;
   if(info.duration<=0||info.formats==null)throw new Exception("Se necesita un video con duración definida.");
-  var all=info.formats.Where(Direct).ToArray();
+  var all=info.formats.Where(f=>f.protocol=="https"||f.protocol=="m3u8_native"||f.protocol=="m3u8").ToArray();
   info.audio=all.Where(f=>f.acodec!=null&&f.acodec!="none").OrderByDescending(f=>f.vcodec=="none").ThenByDescending(f=>f.tbr).FirstOrDefault();
   info.formats=all.Where(f=>f.height>0&&f.vcodec!="none"&&f.vcodec!=null).GroupBy(f=>f.height).OrderByDescending(g=>g.Key)
    .Select(g=>g.OrderByDescending(f=>f.vcodec.StartsWith("avc1")).ThenByDescending(f=>f.tbr).First()).ToArray();
-  if(info.formats.Length==0)throw new Exception("Este video no ofrece formatos compatibles con descarga por intervalo.");
+  if(info.formats.Length==0)throw new Exception("YouTube no ofrece formatos de video compatibles para este enlace.");
   info.thumbnail="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";return info;
  }
  static string Stamp(double seconds){
@@ -138,24 +169,80 @@ partial class RustWall {
  }
  static void Whole(){if(source!=null){Box("InTime").Text="00:00";Box("OutTime").Text=Stamp(source.duration);Range();}}
  static string SaveClip(SourceInfo info,int index,double start,double end,bool sound,string dir,Action<double,string> update){
+  if(info.local!=null)return EncodeClip(info,index,start,end,sound,dir,update);
+  if(start<0||end<=start||end>info.duration+.001)throw new Exception("Revisa el intervalo.");
+  bool whole=start==0&&Math.Abs(end-info.duration)<.001;
+  // Refresh the signed media URLs and let yt-dlp handle the site's transport.
+  var workspace=Path.Combine(Path.GetTempPath(),"RustWall-"+Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(workspace);
+  try{
+   string height=info.formats[index].height.Value.ToString(inv);
+   string filter="[height="+height+"]";
+   bool audio=sound&&info.audio!=null;
+   string format=audio?"bv"+filter+"[vcodec^=avc1][protocol=https]+ba[acodec^=mp4a]/bv"+filter+"+ba/b"+filter:"bv"+filter+"[vcodec^=avc1][protocol=https]/bv"+filter+"/b"+filter;
+   string section=whole?"":" --download-sections "+Quote("*"+start.ToString("0.###",inv)+"-"+end.ToString("0.###",inv))+(start>0?" --force-keyframes-at-cuts":"")+" --downloader-args "+Quote("ffmpeg_o:-progress pipe:2");
+   var ffmpeg=Tool("ffmpeg");
+   if(ffmpeg==null)throw new Exception("Instala FFmpeg para guardar el MP4.");
+   update(0,whole?"Descargando con yt-dlp…":"Preparando el fragmento…");
+   string args="--ignore-config --no-playlist --no-cache-dir --no-warnings --encoding utf-8 --socket-timeout 20 --retries 2 --newline --no-colors --progress-delta 0.5 --ffmpeg-location "+Quote(ffmpeg)+" -f "+Quote(format)+section+" --merge-output-format mkv -o "+Quote("media.%(ext)s")+" https://www.youtube.com/watch?v="+info.videoId;
+   double last=0;
+   var elapsed=Stopwatch.StartNew();
+   long previousUs=0;
+   Action<string> report=line=>{
+    long us;
+    if(line.StartsWith("out_time_us=")&&long.TryParse(line.Substring(12),out us)&&us>previousUs){
+     previousUs=us;
+     double pos=us/1000000.0,rate=pos/Math.Max(.01,elapsed.Elapsed.TotalSeconds);
+     last=Math.Max(last,Math.Min(80,pos*80/(end-start)));
+     update(last,"Descargando · "+rate.ToString("0.0")+"× · Quedan "+Stamp(Math.Ceiling(Math.Max(0,end-start-pos)/rate)));
+     return;
+    }
+    var m=Regex.Match(line,@"^\[download\]\s+([\d.]+)%.*? at\s+(\S+)\s+ETA\s+(\S+)");
+    double value;
+    if(m.Success&&double.TryParse(m.Groups[1].Value,NumberStyles.Float,inv,out value)){
+     last=Math.Max(last,value*.45);
+     update(last,"Descarga · "+m.Groups[2].Value+" · "+m.Groups[3].Value);
+    }
+   };
+   try{ExecTool("yt-dlp",args,report,workspace);}
+   catch(Exception ex){
+    if(cancelled||whole||(!(ex is TimeoutException)&&!ex.Message.Contains("rechazó")&&!ex.Message.Contains("analizar")))throw;
+    update(0,"Probando otra fuente para el mismo intervalo…");
+    elapsed.Restart();last=0;previousUs=0;
+    string alt=audio?"bv"+filter+"[protocol^=m3u8]+ba[protocol^=m3u8]":"bv"+filter+"[protocol^=m3u8]";
+    ExecTool("yt-dlp",args.Replace(Quote(format),Quote(alt)).Replace("media.%","retry.%"),report,workspace);
+   }
+   var file=Directory.GetFiles(workspace).OrderByDescending(f=>Path.GetFileName(f).StartsWith("retry.")).FirstOrDefault(f=>Regex.IsMatch(Path.GetFileName(f),@"^(media|retry)\.(mp4|mkv|webm|mov)$"));
+   if(file==null)throw new Exception("La descarga no generó un video compatible.");
+   double actual=double.Parse(ExecTool("ffprobe","-v error -show_entries format=duration -of default=nw=1:nk=1 "+Quote(file)),inv);
+   if(Math.Abs(actual-(end-start))>(whole?Math.Max(1,info.duration*.001):.5))throw new Exception("YouTube entregó una duración inesperada. Vuelve a analizar el video.");
+   if(audio&&!ExecTool("ffprobe","-v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "+Quote(file)).Contains("audio"))throw new Exception("La descarga llegó sin la pista de audio seleccionada.");
+   var local=new SourceInfo{title=info.title,local=file,duration=actual,audio=audio?info.audio:null};
+   bool copy=ExecTool("ffprobe","-v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "+Quote(file)).Trim()=="h264";
+   double basePct=Math.Max(50,last);
+   update(basePct,"Preparando MP4…");
+   return EncodeClip(local,0,0,whole?actual:Math.Min(actual,end-start),audio,dir,(pct,msg)=>update(basePct+pct*(100-basePct)/100,"Guardando · "+msg),start,copy);
+  }finally{
+   foreach(string f in Directory.GetFiles(workspace))try{File.Delete(f);}catch(IOException){}
+   try{Directory.Delete(workspace);}catch(IOException){}
+  }
+ }
+ static string EncodeClip(SourceInfo info,int index,double start,double end,bool sound,string dir,Action<double,string> update,double offset=0,bool copy=false){
   if(start<0||end<=start||end>info.duration+.001)throw new Exception("Revisa el intervalo.");
   Directory.CreateDirectory(dir);
   double length=end-start;
-  bool remote=info.local==null;
-  string video=remote?info.formats[index].url:info.local;
-  string audio=remote&&sound&&info.audio!=null?info.audio.url:null;
+  string video=info.local;
   string duration=length.ToString("0.###",inv);
-  string input=(remote?" -protocol_whitelist https,tls,tcp -rw_timeout 30000000 ":" ")+"-ss "+start.ToString("0.###",inv)+" -t "+duration+" -i ";
+  string input=" -ss "+start.ToString("0.###",inv)+" -t "+duration+" -i ";
   string key=Guid.NewGuid().ToString("N");
   string tmp=Path.Combine(dir,"."+key+".part.mp4");
   string title=String.Join("_",(info.title??"RustWall").Split(Path.GetInvalidFileNameChars())).Trim();
   if(title.Length>65)title=title.Substring(0,65);
-  string result=Path.Combine(dir,title+" - "+Stamp(start).Replace(':','-')+" a "+Stamp(end).Replace(':','-')+" "+key.Substring(0,6)+".mp4");
+  string result=Path.Combine(dir,title+" - "+Stamp(offset+start).Replace(':','-')+" a "+Stamp(offset+end).Replace(':','-')+" "+key.Substring(0,6)+".mp4");
   try{
    string args="-nostdin -hide_banner -v error -progress pipe:1 -nostats"+input+Quote(video);
-   if(audio!=null&&audio!=video)args+=input+Quote(audio);
-   args+=" -t "+duration+" -map 0:v:0 "+(sound&&info.audio!=null?"-map "+(audio!=null&&audio!=video?"1":"0")+":a:0 -c:a aac -b:a 192k":"-an");
-   args+=" -map_metadata -1 -map_chapters -1 -vf pad=ceil(iw/2)*2:ceil(ih/2)*2 -c:v libx264 -threads 4 -preset veryfast -crf 17 -pix_fmt yuv420p -movflags +faststart "+Quote(tmp);
+   args+=" -t "+duration+" -map 0:v:0 "+(sound&&info.audio!=null?"-map 0:a:0 -c:a aac -b:a 192k":"-an");
+   args+=" -map_metadata -1 -map_chapters -1 "+(copy?"-c:v copy":"-vf pad=ceil(iw/2)*2:ceil(ih/2)*2 -c:v libx264 -threads 4 -preset veryfast -crf 17 -pix_fmt yuv420p")+" -movflags +faststart "+Quote(tmp);
    var timer=Stopwatch.StartNew();
    ExecTool("ffmpeg",args,line=>{
     long us;if(!line.StartsWith("out_time_us=")||!long.TryParse(line.Substring(12),out us)||us<=0)return;
@@ -219,7 +306,7 @@ partial class RustWall {
    }));
    // Keep the active playback list intact until the user assigns the new file.
    outputAudio=sound;list.Items.Add(new Item(output,false).Row);Changed();ShowPart("Finished",true);
-   Say("Guardado en Vídeos › RustWall y añadido a la lista actual. "+Path.GetFileName(output));
+   Say("Guardado en Descargas › RustWall y añadido a la lista actual. "+Path.GetFileName(output));
   });
  }
  static void MediaSetup(){
@@ -230,7 +317,7 @@ partial class RustWall {
   Click("FromList",()=>{var item=Selected();if(item==null)Say("Primero selecciona un video en Biblioteca.");else Inspect(item.FileName,true);});
   Click("Folder",()=>{Directory.CreateDirectory(VideosDir);Process.Start(new ProcessStartInfo(VideosDir){UseShellExecute=true});});
   Click("Whole",Whole);Click("Export",ExportClip);
-  Click("CancelJob",()=>{cancelled=true;var p=child;try{if(p!=null&&!p.HasExited)p.Kill();}catch(InvalidOperationException){}Say("Cancelando…");});
+  Click("CancelJob",()=>{cancelled=true;Say("Cancelando…");});
   foreach(var id in new[]{"InTime","OutTime"})Box(id).TextChanged+=delegate{Range();};
   Click("UseClip",()=>{AssignVideo(output);Set("Tab0",true);});
   Click("ViewClip",()=>PreviewFile(output,outputAudio));
