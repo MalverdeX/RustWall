@@ -203,7 +203,9 @@ class RustWall {
  Send(3);for(int i=0;i<65&&Controller()!=IntPtr.Zero;i++)await System.Threading.Tasks.Task.Delay(55);
  if(Controller()!=IntPtr.Zero)throw new Exception("El reproductor aún se está cerrando. Intenta de nuevo.");
  paused=false;}
- static async void Apply(bool start){
+ static void StartPlayer(){
+ Process.Start(new ProcessStartInfo(Player){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true});}
+ static async void Apply(bool start,bool autoStart=false){
  if(test)return;
  if(start&&!Items().Any(i=>i.Enabled.IsChecked==true&&File.Exists(i.FileName))){Error("Selecciona al menos un MP4 disponible.");return;}
  try{
@@ -216,8 +218,12 @@ class RustWall {
  await StopEngine();
  if(start){
  Write(Config,Bundle());Write(State,"Preparando el fondo…");
- Process.Start(new ProcessStartInfo(Player){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true});
- Note("Preparando el fondo…");
+ StartPlayer();
+ if(autoStart){
+ Set("Startup",true);
+ try{Startup();}finally{Set("Startup",File.Exists(Start));}
+ Note("Fondo aplicado · Inicio automático activado");
+ }else Note("Preparando el fondo…");
  }else{if(File.Exists(Config))File.Delete(Config);Write(State,"Fondo detenido");Note("Fondo de Windows restaurado");}
  }catch(Exception ex){Error(ex.Message);}finally{win.IsEnabled=true;}}
  static void Capture(string file){
@@ -233,6 +239,16 @@ class RustWall {
  list=Get<ListBox>("Videos");list.SelectionChanged+=delegate{Changed();};
  win.SourceInitialized+=delegate{int on=1;DwmSetWindowAttribute(new WindowInteropHelper(win).Handle,20,ref on,4);};
  for(int j=0;j<5;j++){int i=j;Get<RadioButton>("Tab"+i).Checked+=delegate{Page(i);};}
+ Click("AutoApply",()=>Apply(true,true));
+ bool ending=false;
+ app.SessionEnding+=delegate{ending=true;};
+ win.Closing+=(sender,e)=>{
+ if(test||ending)return;
+ if(!win.IsEnabled){e.Cancel=true;return;}
+ // Only the applied playlist may resume. Stop removes it and keeps the draft.
+ if(Controller()==IntPtr.Zero&&File.Exists(Config)){
+ try{StartPlayer();}catch(Exception ex){Error(ex.Message);}
+ }};
  Click("Add",Browse);Click("Choose",Browse);Click("Apply",()=>Apply(true));Click("Stop",()=>Apply(false));
  Click("Pause",()=>{Send(1);paused=!paused;Refresh();});Click("Next",()=>Send(separate?100+displays.FindIndex(m=>m[0]==current):2));
  Click("All",()=>{foreach(var item in Items())item.Enabled.IsChecked=true;Changed();});
@@ -255,7 +271,7 @@ class RustWall {
  Page(0);loading=false;
  foreach(var n in new[]{"Seconds","Volume"})Get<Slider>(n).ValueChanged+=delegate{Update();};
  foreach(var n in new[]{"Audio","Full","Battery","Shuffle","Cover","Fit","Stretch","Native","Cut","Fade","Dark"})Get<System.Windows.Controls.Primitives.ToggleButton>(n).Click+=delegate{Update();};
- Get<CheckBox>("Startup").Click+=delegate{try{Startup();Note(On("Startup")?"Inicio automático activado":"Inicio automático desactivado");}catch(Exception ex){Error(ex.Message);}};
+ Get<CheckBox>("Startup").Click+=delegate{try{Startup();Note(On("Startup")?"Inicio automático activado":"Inicio automático desactivado");}catch(Exception ex){Set("Startup",File.Exists(Start));Error(ex.Message);}};
  Update();Refresh();
  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};timer.Tick+=delegate{Refresh();};timer.Start();
  if(test){win.ShowInTaskbar=false;win.ShowActivated=false;win.Left=-5000;win.Top=-4000;win.WindowStartupLocation=WindowStartupLocation.Manual;

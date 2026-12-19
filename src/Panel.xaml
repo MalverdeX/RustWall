@@ -103,11 +103,12 @@
 <Button x:Name="Updates" DockPanel.Dock="Right" Content="Buscar actualizaciones" Style="{StaticResource Primary}" Padding="12,9" VerticalAlignment="Center"/>
 <StackPanel VerticalAlignment="Center" Margin="0,0,10,0"><TextBlock x:Name="Build" FontWeight="SemiBold"/><TextBlock x:Name="UpdateNote" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" Text="Busca versiones en GitHub cada 12 horas."/></StackPanel>
 </DockPanel></Border>
-<Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Startup" IsChecked="True" Content="Iniciar RustWall al entrar en Windows"/><TextBlock Text="Se reproduce automáticamente la última lista aplicada, sin abrir el menú." Margin="29,7,0,0" Style="{StaticResource Small}"/></StackPanel></Border>
+<Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Startup" IsChecked="True" Content="Iniciar RustWall al entrar en Windows"/><TextBlock Text="Al iniciar sesión se restaura el último fondo aplicado. La X cierra solo el menú y deja el fondo en segundo plano." Margin="29,7,0,0" Style="{StaticResource Small}"/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Volver al fondo de Windows" FontWeight="SemiBold"/><TextBlock Text="Detiene el video hasta que vuelvas a aplicar un fondo. Se conservan la lista y los archivos." Style="{StaticResource Small}" Margin="0,7,0,15"/><Button x:Name="Stop" Content="Detener fondo" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel></ScrollViewer>
 </Grid>
 <Border Grid.Row="2" Background="#20242A" BorderBrush="#30343D" BorderThickness="0,1,0,0" Padding="22,16"><DockPanel>
 <Button x:Name="Apply" DockPanel.Dock="Right" Content="Aplicar fondo" Style="{StaticResource Primary}" Padding="20,11"/>
+<Button x:Name="AutoApply" DockPanel.Dock="Right" Content="Aplicar e iniciar con Windows" Margin="0,0,10,0" Padding="12,11" ToolTip="Guarda esta configuración, aplica el fondo y lo restaura al iniciar sesión. Puedes desactivarlo en Inicio."/>
 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,10,0"><Button x:Name="Pause" Style="{StaticResource Tool}" Content="&#xE769;" ToolTip="Pausar o reanudar"/><Button x:Name="Next" Style="{StaticResource Tool}" Content="&#xE893;" ToolTip="Siguiente video"/></StackPanel>
 <TextBlock x:Name="State" VerticalAlignment="Center" FontSize="13" Foreground="#C2CBD8" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
 </DockPanel></Border>
