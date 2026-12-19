@@ -101,10 +101,16 @@
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Audio" Content="Reproducir el audio de los videos"/><TextBlock Text="El volumen del fondo es independiente del volumen general de Windows." Style="{StaticResource Small}" Margin="29,7,0,0"/>
 <DockPanel Margin="0,24,0,7"><TextBlock x:Name="Level" DockPanel.Dock="Right" Foreground="{StaticResource Blue}" TextAlignment="Right" Width="60"/><TextBlock Text="&#xE767;" Foreground="{StaticResource Blue}" DockPanel.Dock="Left" Margin="0,0,14,0" FontFamily="Segoe Fluent Icons" FontSize="20"/><Slider x:Name="Volume" Minimum="0" Maximum="100" Value="20" TickFrequency="1" IsSnapToTickEnabled="True"/></DockPanel></StackPanel></Border>
 </StackPanel>
-<StackPanel x:Name="Page3" Visibility="Collapsed">
+<ScrollViewer x:Name="Page3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
+<Border Style="{StaticResource Card}"><StackPanel>
+<TextBlock Text="Consumo de GPU · Pantalla seleccionada" FontWeight="SemiBold"/>
+<TextBlock Text="Prepara copias locales de los videos marcados sin cambiar la resolución ni el audio. Menos FPS reducen el consumo y la fluidez. Original vuelve al archivo fuente." Style="{StaticResource Small}" Margin="0,6,0,12"/>
+<DockPanel><Button x:Name="Optimize" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Preparar y aplicar" Margin="10,0,0,0"/>
+<ComboBox x:Name="Rate" SelectedIndex="0" VerticalContentAlignment="Center"><ComboBoxItem Content="Original"/><ComboBoxItem Content="Equilibrado · 24 FPS"/><ComboBoxItem Content="Ahorro · 12 FPS"/><ComboBoxItem Content="Movimiento mínimo · 6 FPS"/></ComboBox></DockPanel>
+</StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Full" IsChecked="True" Content="Pausar si una aplicación cubre la pantalla"/><TextBlock Text="Ahorra recursos durante juegos y videos a pantalla completa." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Battery" Content="Pausar cuando el equipo use la batería"/><TextBlock Text="El fondo se reanuda al conectar el cargador." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
-<TextBlock Text="RustWall pausa el video al bloquear Windows. Al cerrar este menú, solo queda activo el reproductor del fondo." Style="{StaticResource Small}" Margin="4,10,5,0"/></StackPanel>
+<TextBlock Text="RustWall pausa el video al bloquear Windows. Al cerrar este menú, solo queda activo el reproductor del fondo." Style="{StaticResource Small}" Margin="4,10,5,0"/></StackPanel></ScrollViewer>
 <ScrollViewer x:Name="Page5" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
 <StackPanel Margin="0,0,8,0">
 <StackPanel.Resources>

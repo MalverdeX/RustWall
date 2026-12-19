@@ -63,6 +63,7 @@ struct Settings {
     shuffle: bool,
     full: bool,
     battery: bool,
+    rate: usize,
 }
 fn config() -> String {
     let source = fs::read_to_string(if check() {
@@ -122,6 +123,7 @@ fn parse(source: &str) -> Settings {
         shuffle: get(5) == 1,
         full: get(6) == 1,
         battery: get(7) == 1,
+        rate: get(8),
     }
 }
 unsafe fn child(parent: HWND, class: &str) -> HWND {
@@ -288,22 +290,152 @@ unsafe fn place(h: HWND, parent: HWND, after: HWND) {
         SWP_NOACTIVATE,
     );
 }
-unsafe fn full(area: RECT) -> bool {
-    let h = GetForegroundWindow();
-    if h.is_null() || GetWindowLongW(h, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW != 0 {
-        return false;
+// Remove the area hidden by each opaque application, including tiled windows.
+fn subtract(r: RECT, w: RECT, out: &mut Vec<RECT>) {
+    let left = r.left.max(w.left);
+    let right = r.right.min(w.right);
+    let top = r.top.max(w.top);
+    let bottom = r.bottom.min(w.bottom);
+    if left >= right || top >= bottom {
+        out.push(r);
+        return;
+    }
+    if r.top < top {
+        out.push(RECT { bottom: top, ..r })
+    }
+    if bottom < r.bottom {
+        out.push(RECT { top: bottom, ..r })
+    }
+    if r.left < left {
+        out.push(RECT {
+            top,
+            bottom,
+            right: left,
+            ..r
+        })
+    }
+    if right < r.right {
+        out.push(RECT {
+            top,
+            bottom,
+            left: right,
+            ..r
+        })
+    }
+}
+unsafe extern "system" fn cover_window(h: HWND, param: LPARAM) -> BOOL {
+    use windows_sys::Win32::Graphics::Dwm::*;
+    if IsWindowVisible(h) == 0
+        || IsIconic(h) != 0
+        || GetWindowLongW(h, GWL_EXSTYLE) as u32
+            & (WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT)
+            != 0
+    {
+        return 1;
     }
     let mut name = [0; 128];
-    let len = GetClassNameW(h, name.as_mut_ptr(), 128);
+    let n = GetClassNameW(h, name.as_mut_ptr(), 128);
     if matches!(
-        String::from_utf16_lossy(&name[..len as usize]).as_str(),
-        "Progman" | "WorkerW" | "Shell_TrayWnd" | "Windows.UI.Core.CoreWindow"
+        String::from_utf16_lossy(&name[..n as usize]).as_str(),
+        "Progman"
+            | "WorkerW"
+            | "Shell_TrayWnd"
+            | "Shell_SecondaryTrayWnd"
+            | "RustWall.Canvas"
+            | "Windows.UI.Core.CoreWindow"
     ) {
-        return false;
+        return 1;
     }
-    let mut r: RECT = zeroed();
-    GetWindowRect(h, &mut r);
-    r.left <= area.left && r.top <= area.top && r.right >= area.right && r.bottom >= area.bottom
+    let mut cloaked = 0u32;
+    if DwmGetWindowAttribute(
+        h,
+        DWMWA_CLOAKED as u32,
+        (&mut cloaked as *mut u32).cast(),
+        4,
+    ) == 0
+        && cloaked != 0
+    {
+        return 1;
+    }
+    let mut w: RECT = zeroed();
+    if DwmGetWindowAttribute(
+        h,
+        DWMWA_EXTENDED_FRAME_BOUNDS as u32,
+        (&mut w as *mut RECT).cast(),
+        size_of::<RECT>() as u32,
+    ) != 0
+        && GetWindowRect(h, &mut w) == 0
+    {
+        return 1;
+    }
+    let remaining = &mut *(param as *mut Vec<RECT>);
+    if remaining.len() > 128 {
+        return 0;
+    }
+    for r in std::mem::take(remaining) {
+        subtract(r, w, remaining)
+    }
+    (!remaining.is_empty()) as BOOL
+}
+unsafe fn full(area: RECT) -> bool {
+    let mut info: MONITORINFO = zeroed();
+    info.cbSize = size_of::<MONITORINFO>() as u32;
+    let screen =
+        if GetMonitorInfoW(MonitorFromRect(&area, MONITOR_DEFAULTTONEAREST), &mut info) != 0 {
+            info.rcWork
+        } else {
+            area
+        };
+    let mut remaining = vec![screen];
+    EnumWindows(
+        Some(cover_window),
+        (&mut remaining as *mut Vec<RECT>) as isize,
+    );
+    remaining.is_empty()
+}
+#[test]
+fn tiled_coverage() {
+    let r = RECT {
+        left: -1920,
+        right: 0,
+        top: 222,
+        bottom: 1302,
+    };
+    let mut out = vec![];
+    subtract(r, RECT { right: -960, ..r }, &mut out);
+    assert_eq!(out.len(), 1);
+    let mut tail = vec![];
+    subtract(out[0], RECT { left: -959, ..r }, &mut tail);
+    assert_eq!(tail[0].right - tail[0].left, 1);
+    tail.clear();
+    subtract(out[0], RECT { left: -960, ..r }, &mut tail);
+    assert!(tail.is_empty());
+}
+fn eco_path(path: &str, rate: usize) -> Option<String> {
+    use std::os::windows::fs::MetadataExt;
+    if !matches!(rate, 6 | 12 | 24) || check() {
+        return None;
+    }
+    let m = fs::metadata(path).ok()?;
+    let key = format!("{}|{}|{}|{}|", path, m.last_write_time(), m.len(), rate);
+    for item in fs::read_dir(data().join("Eco")).ok()?.flatten() {
+        let f = item.path();
+        if f.extension().and_then(|s| s.to_str()) != Some("txt") {
+            continue;
+        }
+        let Ok(record) = fs::read_to_string(&f) else {
+            continue;
+        };
+        if let Some(len) = record.strip_prefix(&key) {
+            let video = f.with_extension("mp4");
+            if let Ok(meta) = fs::metadata(&video) {
+                if meta.len() > 0 && Some(meta.len()) == len.parse().ok() {
+                    return video.to_str().map(String::from);
+                }
+            }
+        }
+    }
+    None
 }
 struct Desktop {
     comp: Compositor,
@@ -412,6 +544,7 @@ struct Clip {
     session: MediaPlaybackSession,
     visuals: Vec<(ContainerVisual, SpriteVisual)>,
     _surface: MediaPlayerSurface,
+    rate: usize,
     output: (u32, u32),
     index: usize,
     born: Instant,
@@ -426,9 +559,12 @@ impl Clip {
         if let Ok(cmd) = player.CommandManager() {
             let _ = cmd.SetIsEnabled(false);
         }
+        let cached = eco_path(&opts.paths[i], opts.rate);
         let url = Uri::CreateUri(&HSTRING::from(format!(
             "file:///{}",
-            opts.paths[i]
+            cached
+                .as_ref()
+                .unwrap_or(&opts.paths[i])
                 .replace('\\', "/")
                 .replace('%', "%25")
                 .replace('#', "%23")
@@ -476,6 +612,7 @@ impl Clip {
             session,
             visuals,
             _surface: surface,
+            rate: if cached.is_some() { opts.rate } else { 0 },
             output: (0, 0),
 
             index: i,
@@ -550,6 +687,8 @@ struct Playlist {
     paused: bool,
     manual: bool,
     locked: bool,
+    coverage_check: Instant,
+    covered: bool,
     shown: bool,
     count: usize,
     broken: Vec<usize>,
@@ -566,6 +705,8 @@ impl Playlist {
             paused: false,
             manual: false,
             locked: false,
+            coverage_check: Instant::now(),
+            covered: false,
             shown: false,
             count: 0,
             broken: vec![],
@@ -645,13 +786,17 @@ impl Playlist {
         let dt = now - self.last;
         self.last = now;
         let mut power: SYSTEM_POWER_STATUS = zeroed();
+        if !check() && self.opts.full && now >= self.coverage_check {
+            self.coverage_check = now + Duration::from_millis(350);
+            self.covered = scene.views.iter().all(|(_, r)| full(*r));
+        }
         let pause = self.manual
             || self.locked
             || (!check()
                 && ((self.opts.battery
                     && GetSystemPowerStatus(&mut power) != 0
                     && power.ACLineStatus == 0)
-                    || (self.opts.full && scene.views.iter().all(|(_, r)| full(*r)))));
+                    || self.covered));
         if pause {
             if !self.paused {
                 self.paused = true;
@@ -920,12 +1065,18 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                         .iter()
                         .map(|(s, l)| {
                             format!(
-                                "{}x {} {}×{} {:.1}s",
+                                "{}x {} {}×{} {:.1}s {} paused={}",
                                 s.views.len(),
                                 l.name(),
                                 l.main.session.NaturalVideoWidth().unwrap_or(0),
                                 l.main.session.NaturalVideoHeight().unwrap_or(0),
-                                l.main.position()
+                                l.main.position(),
+                                if l.main.rate == 0 {
+                                    "original".to_string()
+                                } else {
+                                    format!("{}fps", l.main.rate)
+                                },
+                                l.paused
                             )
                         })
                         .collect::<Vec<_>>()

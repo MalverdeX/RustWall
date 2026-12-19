@@ -11,7 +11,7 @@ $compiler = "$fx\csc.exe"
 $app = 'RustWall'
 $files = @('RustWall.exe','RustWallPlayer.exe','RustWall.ico','THIRD-PARTY.txt','LICENSE.txt')
 Copy-Item "$target\release\RustWallPlayer.exe", 'RustWall.ico', 'THIRD-PARTY.txt' -Destination $dist -Force
-& $compiler /nologo /target:winexe /optimize+ /platform:x64 "/out:$dist\RustWall.exe" /win32icon:RustWall.ico /resource:src\Panel.xaml,Panel.xaml "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" /r:System.Web.Extensions.dll src\Panel.cs src\Media.cs src\Library.cs /r:System.Windows.Forms.dll
+& $compiler /nologo /target:winexe /optimize+ /platform:x64 "/out:$dist\RustWall.exe" /win32icon:RustWall.ico /resource:src\Panel.xaml,Panel.xaml "/r:$fx\WPF\PresentationFramework.dll" "/r:$fx\WPF\PresentationCore.dll" "/r:$fx\WPF\WindowsBase.dll" "/r:$fx\System.Xaml.dll" /r:System.Web.Extensions.dll src\Panel.cs src\Media.cs src\Library.cs src\Eco.cs /r:System.Windows.Forms.dll
 if ($LASTEXITCODE) { throw 'Falló el panel de RustWall.' }
 Copy-Item LICENSE "$dist\LICENSE.txt" -Force
 $version = ((Get-Content Cargo.toml | Where-Object { $_ -match '^version\s*=' } | Select-Object -First 1) -split '"')[1]

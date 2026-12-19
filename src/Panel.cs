@@ -121,7 +121,7 @@ partial class RustWall {
  m.MediaFailed+=delegate{if(preview!=null)preview.Close();Error("Windows no pudo reproducir este archivo. Prueba un MP4 con video H.264.");};
  preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};preview.Show();m.Play();}
  static string Serialize(){
- var values=new[]{On("Audio")?1:0,(int)Get<Slider>("Volume").Value,On("Cut")?0:On("Fade")?1:2,(int)(Get<Slider>("Seconds").Value*1000),On("Cover")?0:On("Fit")?1:On("Native")?3:2,On("Shuffle")?1:0,On("Full")?1:0,On("Battery")?1:0};
+ var values=new[]{On("Audio")?1:0,(int)Get<Slider>("Volume").Value,On("Cut")?0:On("Fade")?1:2,(int)(Get<Slider>("Seconds").Value*1000),On("Cover")?0:On("Fit")?1:On("Native")?3:2,On("Shuffle")?1:0,On("Full")?1:0,On("Battery")?1:0,Rate()};
  return String.Join(" ",values)+"\n"+String.Join("\n",Items().Select(i=>(i.Enabled.IsChecked==true?"1|":"0|")+i.FileName));}
 
  static List<string[]> displays=new List<string[]>();
@@ -203,7 +203,7 @@ partial class RustWall {
  var lines=body.Split('\n');
  int[] a=lines[0].Split(' ').Select(Int32.Parse).ToArray();
  Set("Audio",a[0]==1);Get<Slider>("Volume").Value=a[1];Set(new[]{"Cut","Fade","Dark"}[a[2]],true);Get<Slider>("Seconds").Value=a[3]/1000.0;
- Set(new[]{"Cover","Fit","Stretch","Native"}[a[4]],true);Set("Shuffle",a[5]==1);Set("Full",a[6]==1);Set("Battery",a[7]==1);
+ Set(new[]{"Cover","Fit","Stretch","Native"}[a[4]],true);Set("Shuffle",a[5]==1);Set("Full",a[6]==1);Set("Battery",a[7]==1);SetRate(a.Length>8?a[8]:0);
  var active=new HashSet<string>(FilesIn(body,true),Paths);
  foreach(var item in Items())item.Enabled.IsChecked=active.Contains(item.FileName);
  if(list.Items.Count>0&&list.SelectedIndex<0)list.SelectedIndex=0;}
@@ -310,7 +310,7 @@ partial class RustWall {
  list=Get<ListBox>("Videos");list.SelectionChanged+=delegate{Changed();};
  win.SourceInitialized+=delegate{int on=1;DwmSetWindowAttribute(new WindowInteropHelper(win).Handle,20,ref on,4);};
  for(int j=0;j<6;j++){int i=j;Get<RadioButton>("Tab"+i).Checked+=delegate{Page(i);};}
- LibrarySetup();MediaSetup();
+ LibrarySetup();MediaSetup();Click("Optimize",Optimize);Get<ComboBox>("Rate").SelectionChanged+=delegate{if(!loading)Changed();};
  Click("AutoApply",()=>Apply(true,true));
  bool ending=false;
  app.SessionEnding+=delegate{ending=true;};
