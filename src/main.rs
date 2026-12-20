@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod session;
+mod still;
 mod updates;
 use std::{
     env, fs,
@@ -106,7 +107,7 @@ fn parse(source: &str) -> Settings {
     };
     let paths = lines
         .filter_map(|s| s.strip_prefix("1|"))
-        .filter(|s| s.to_lowercase().ends_with(".mp4") && std::path::Path::new(s).is_file())
+        .filter(|s| still::supported(s) && std::path::Path::new(s).is_file())
         .map(String::from)
         .collect();
     Settings {
@@ -543,7 +544,8 @@ struct Clip {
     player: MediaPlayer,
     session: MediaPlaybackSession,
     visuals: Vec<(ContainerVisual, SpriteVisual)>,
-    _surface: MediaPlayerSurface,
+    _surface: Option<MediaPlayerSurface>,
+    image: Option<still::Still>,
     rate: usize,
     output: (u32, u32),
     index: usize,
@@ -570,25 +572,34 @@ impl Clip {
                 .replace('#', "%23")
                 .replace('?', "%3F")
         )))?;
-        let media = MediaSource::CreateFromUri(&url)?;
-        player.SetSource(&media)?;
-        player.SetIsLoopingEnabled(opts.paths.len() == 1)?;
         let session = player.PlaybackSession()?;
-        // MediaPlayer defaults to a 640x360 texture independently of the file.
-        // Allocate a full viewport before playback, then match the decoded frame.
-        let (_, area) = scene
-            .views
-            .iter()
-            .max_by_key(|(_, r)| (r.right - r.left) * (r.bottom - r.top))
-            .unwrap();
-        player.SetSurfaceSize(windows::Foundation::Size {
-            Width: (area.right - area.left) as f32,
-            Height: (area.bottom - area.top) as f32,
-        })?;
-        let surface = player.GetSurface(&scene.comp)?;
-        let brush = scene
-            .comp
-            .CreateSurfaceBrushWithSurface(&surface.CompositionSurface()?)?;
+        let (surface, image, brush, output) = if still::is_image(&opts.paths[i]) {
+            let img = unsafe { still::load(&scene.comp, &opts.paths[i])? };
+            let brush = scene.comp.CreateSurfaceBrushWithSurface(&img.surface)?;
+            let size = img.size;
+            (None, Some(img), brush, size)
+        } else {
+            let media = MediaSource::CreateFromUri(&url)?;
+            player.SetSource(&media)?;
+            player.SetIsLoopingEnabled(opts.paths.len() == 1)?;
+
+            // MediaPlayer defaults to a 640x360 texture independently of the file.
+            // Allocate a full viewport before playback, then match the decoded frame.
+            let (_, area) = scene
+                .views
+                .iter()
+                .max_by_key(|(_, r)| (r.right - r.left) * (r.bottom - r.top))
+                .unwrap();
+            player.SetSurfaceSize(windows::Foundation::Size {
+                Width: (area.right - area.left) as f32,
+                Height: (area.bottom - area.top) as f32,
+            })?;
+            let surface = player.GetSurface(&scene.comp)?;
+            let brush = scene
+                .comp
+                .CreateSurfaceBrushWithSurface(&surface.CompositionSurface()?)?;
+            (Some(surface), None, brush, (0, 0))
+        };
         brush.SetBitmapInterpolationMode(CompositionBitmapInterpolationMode::Linear)?;
         brush.SetStretch(screen_stretch(opts.fit))?;
         brush.SetHorizontalAlignmentRatio(0.5)?;
@@ -608,7 +619,8 @@ impl Clip {
             visuals,
             _surface: surface,
             rate: if cached.is_some() { opts.rate } else { 0 },
-            output: (0, 0),
+            output,
+            image,
 
             index: i,
             born: Instant::now(),
@@ -618,7 +630,11 @@ impl Clip {
     fn play(&mut self) {
         if !self.started {
             self.started = true;
-            let _ = self.player.Play();
+            if self.image.is_some() {
+                self.born = Instant::now()
+            } else {
+                let _ = self.player.Play();
+            }
         }
     }
     fn ready(&mut self) -> bool {
@@ -648,11 +664,17 @@ impl Clip {
         }
     }
     fn position(&self) -> f64 {
+        if self.image.is_some() {
+            return self.born.elapsed().as_secs_f64();
+        }
         self.session
             .Position()
             .map_or(0., |t| t.Duration as f64 / 1e7)
     }
     fn duration(&self) -> f64 {
+        if self.image.is_some() {
+            return 15.0;
+        }
         self.session
             .NaturalDuration()
             .map_or(0., |t| t.Duration as f64 / 1e7)
@@ -737,7 +759,7 @@ impl Playlist {
             "{label} index={} duration={} width={:?} pos={}",
             self.main.index,
             self.main.duration(),
-            self.main.session.NaturalVideoWidth(),
+            self.main.output.0,
             self.main.position()
         ));
     }
@@ -792,7 +814,7 @@ impl Playlist {
                     && GetSystemPowerStatus(&mut power) != 0
                     && power.ACLineStatus == 0)
                     || self.covered));
-        if pause {
+        if pause && (self.main.image.is_none() || self.shown) {
             if !self.paused {
                 self.paused = true;
                 let _ = self.main.player.Pause();
@@ -812,9 +834,11 @@ impl Playlist {
         }
         if self.paused {
             self.paused = false;
-            let _ = self.main.player.Play();
+            if self.main.image.is_none() {
+                let _ = self.main.player.Play();
+            }
             if let Some(c) = &self.next {
-                if c.started {
+                if c.started && c.image.is_none() {
                     let _ = c.player.Play();
                 }
             }
@@ -851,7 +875,8 @@ impl Playlist {
         let mut fade = self.opts.fade.min(duration * 0.4);
         if skip
             || left <= fade + 1.4
-            || self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
+            || self.main.image.is_none()
+                && self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
         {
             self.advance(scene);
         }
@@ -861,7 +886,8 @@ impl Playlist {
             }
             if skip
                 || left <= fade.max(0.06)
-                || self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
+                || self.main.image.is_none()
+                    && self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
             {
                 c.play();
             }
@@ -950,7 +976,9 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
         }
     }
     if opts.paths.is_empty() {
-        return Err("Sin videos disponibles. Añade un MP4 o comprueba su ubicación.".into());
+        return Err(
+            "Sin fondos disponibles. Añade un video o una imagen o comprueba su ubicación.".into(),
+        );
     }
     let mut desktop = host();
     if desktop.is_none() && !test {
@@ -1063,8 +1091,8 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                                 "{}x {} {}×{} {:.1}s {} paused={}",
                                 s.views.len(),
                                 l.name(),
-                                l.main.session.NaturalVideoWidth().unwrap_or(0),
-                                l.main.session.NaturalVideoHeight().unwrap_or(0),
+                                l.main.output.0,
+                                l.main.output.1,
                                 l.main.position(),
                                 if l.main.rate == 0 {
                                     "original".to_string()
@@ -1149,6 +1177,16 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                     session::record(data(), started, "video visible");
                 }
             }
+            if test
+                && ready
+                && groups.iter().any(|(_, l)| l.main.image.is_some())
+                && groups
+                    .iter()
+                    .all(|(_, l)| l.opts.paths.len() == 1 && l.shown)
+            {
+                log("PASS STILL");
+                break;
+            }
             if test && list.opts.paths.len() == 1 {
                 let pos = list.main.position();
                 if previous > 2.
@@ -1173,7 +1211,13 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                     log("PASS");
                     break;
                 }
-                if start.elapsed().as_secs() > 13 {
+                if start.elapsed().as_secs()
+                    > if list.opts.paths.iter().any(|f| still::is_image(f)) {
+                        45
+                    } else {
+                        13
+                    }
+                {
                     return Err(format!(
                         "Timeout, position={}, duration={}",
                         list.main.position(),

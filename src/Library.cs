@@ -15,7 +15,11 @@ partial class RustWall {
  static string lastCatalog;
  static FileSystemWatcher watcher;
  static DispatcherTimer debounce;
- static bool IsVideo(string file){
+ const string Filter="Fondos |*.mp4;*.jpg;*.jpeg;*.png;*.bmp";
+ static bool IsVideo(string file){return file.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase);}
+ static bool IsImage(string file){return new[]{".jpg",".jpeg",".png",".bmp"}.Contains(Path.GetExtension(file),StringComparer.OrdinalIgnoreCase);}
+ static bool IsWallpaper(string file){
+  if(IsImage(file))return true;
   return file.EndsWith(".mp4",StringComparison.OrdinalIgnoreCase)&&!file.EndsWith(".part.mp4",StringComparison.OrdinalIgnoreCase);
  }
  static IEnumerable<string> FilesIn(string body,bool enabled){
@@ -26,7 +30,7 @@ partial class RustWall {
   root=saved.FirstOrDefault()??"";
   string[] downloads=new string[0];
   if(!test&&Directory.Exists(VideosDir))try{downloads=Directory.GetFiles(VideosDir,"*.mp4");}catch(IOException){}catch(UnauthorizedAccessException){}
-  var files=saved.Skip(1).Concat(downloads).Concat(profiles.Values.SelectMany(body=>FilesIn(body,false))).Where(IsVideo).Distinct(Paths).ToArray();
+  var files=saved.Skip(1).Concat(downloads).Concat(profiles.Values.SelectMany(body=>FilesIn(body,false))).Where(IsWallpaper).Distinct(Paths).ToArray();
   list.Items.Clear();
   foreach(var f in files.Where(File.Exists))list.Items.Add(new Item(f,false).Row);
   Get<TextBox>("LibraryRoot").Text=root;
@@ -69,7 +73,7 @@ partial class RustWall {
      if((File.GetAttributes(d)&FileAttributes.ReparsePoint)==0)dirs.Push(d);
    }catch(UnauthorizedAccessException){if(folder==path)throw;continue;}
    catch(IOException){if(folder==path)throw;continue;}
-   foreach(var f in entries)if(IsVideo(f))yield return f;
+   foreach(var f in entries)if(IsWallpaper(f))yield return f;
   }
  }
  static bool Under(string file,string folder){
@@ -97,7 +101,7 @@ partial class RustWall {
    }finally{loading=false;}
    Changed();SaveLibrary();
    if(swap||watcher==null)Watch();
-   Note(found.Length+" MP4 en la carpeta · "+list.Items.Count+" en Biblioteca");
+   Note(found.Length+" fondos en la carpeta · "+list.Items.Count+" en Biblioteca");
   }catch(Exception ex){if(token==generation)Note("No se pudo leer la carpeta. "+ex.Message);}
  }
  static void LibrarySetup(){

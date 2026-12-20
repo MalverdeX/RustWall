@@ -39,7 +39,7 @@ partial class RustWall {
  }
  static void Optimize(){
   int rate=Rate();
-  var files=Items().Where(i=>i.Enabled.IsChecked==true&&File.Exists(i.FileName)).Select(i=>i.FileName).ToArray();
+  var files=Items().Where(i=>i.Enabled.IsChecked==true&&IsVideo(i.FileName)&&File.Exists(i.FileName)).Select(i=>i.FileName).ToArray();
   if(files.Length==0){Note("Selecciona un video en Biblioteca.");return;}
   if(rate==0){Apply(true);return;}
   if(busy)return;

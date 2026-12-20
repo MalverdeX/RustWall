@@ -32,13 +32,12 @@
 <Border Background="#202027" BorderThickness="0,0,1,0" BorderBrush="#2E333A" Padding="9,0">
 <DockPanel>
 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,24,0,10"><Border Width="34" Height="34" CornerRadius="9" Background="#532039"><TextBlock Text="&#xE8B9;" FontSize="21" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource Blue}" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><TextBlock Text="RustWall" Margin="10,0" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
-<StackPanel DockPanel.Dock="Bottom" Margin="11,0,6,22"><TextBlock x:Name="Count" Foreground="#CCD4DF"/><TextBlock Text="MP4 · calidad de origen" Style="{StaticResource Small}" Margin="0,5,0,0"/></StackPanel>
+<StackPanel DockPanel.Dock="Bottom" Margin="11,0,6,22"><TextBlock x:Name="Count" Foreground="#CCD4DF"/><TextBlock Text="Videos e imágenes" Style="{StaticResource Small}" Margin="0,5,0,0"/></StackPanel>
 <StackPanel>
 <TextBlock Text="Fondo de pantalla" Style="{StaticResource Section}"/>
 <RadioButton x:Name="Tab0" Style="{StaticResource Nav}" Content="Biblioteca" Tag="&#xE8B9;" IsChecked="True"/>
 <RadioButton x:Name="Tab5" Style="{StaticResource Nav}" Content="Descargas" Tag="&#xE896;"/>
 <RadioButton x:Name="Tab1" Style="{StaticResource Nav}" Content="Reproducción" Tag="&#xE768;"/>
-<RadioButton x:Name="Tab2" Style="{StaticResource Nav}" Content="Sonido" Tag="&#xE767;"/>
 <TextBlock Text="Preferencias" Style="{StaticResource Section}"/>
 <RadioButton x:Name="Tab3" Style="{StaticResource Nav}" Content="Rendimiento" Tag="&#xE945;"/>
 <RadioButton x:Name="Tab4" Style="{StaticResource Nav}" Content="Inicio" Tag="&#xE80F;"/>
@@ -46,13 +45,13 @@
 <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
 <DockPanel Margin="20,20,20,16">
-<Button x:Name="Add" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE710;" Margin="0,3,8,0"/><TextBlock Text="Añadir videos"/></StackPanel></Button>
+<Button x:Name="Add" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE710;" Margin="0,3,8,0"/><TextBlock Text="Añadir fondos"/></StackPanel></Button>
 <StackPanel><TextBlock x:Name="Title" FontSize="25" FontWeight="SemiBold" Text="Biblioteca"/><TextBlock x:Name="Subtitle" Margin="0,6,12,0" Style="{StaticResource Small}"/></StackPanel>
 </DockPanel>
 <Border x:Name="Inspector" Width="268" Grid.Column="1" Grid.RowSpan="2" Background="#202027" Padding="14,19,14,8">
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
 <TextBlock Text="Modo de fondo" Margin="0,0,0,10" FontWeight="SemiBold"/>
-<UniformGrid Columns="2"><Button x:Name="Mirror" Content="Duplicar" Padding="5,9" ToolTip="Mismo video sincronizado y una sola pista de audio"/>
+<UniformGrid Columns="2"><Button x:Name="Mirror" Content="Duplicar" Padding="5,9" ToolTip="Mismo fondo sincronizado y una sola pista de audio"/>
 <Button x:Name="Separate" Content="Por pantalla" Margin="4,0,0,0" Padding="5,9" ToolTip="Una lista, encuadre y sonido para cada pantalla"/></UniformGrid>
 <TextBlock Text="Pantallas" Margin="0,20,0,6" FontWeight="SemiBold"/>
 <StackPanel x:Name="Screens"/>
@@ -66,21 +65,27 @@
 <Button x:Name="UseHere" Margin="0,14,0,0" Padding="5,10" Style="{StaticResource Primary}"/>
 </StackPanel></Border></StackPanel></ScrollViewer></Border>
 <Grid Grid.Row="1" Margin="20,0,20,14">
-<Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+<Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
 <DockPanel Margin="0,0,0,10">
-<Button x:Name="ScanFolder" Content="Actualizar" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7" ToolTip="Buscar archivos MP4 en la carpeta y sus subcarpetas"/>
+<Button x:Name="ScanFolder" Content="Actualizar" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7" ToolTip="Buscar videos e imágenes en la carpeta y sus subcarpetas"/>
 <Button x:Name="PickFolder" Content="Elegir carpeta" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7"/>
 <TextBox x:Name="LibraryRoot" Background="#222830" Foreground="White" CaretBrush="White" BorderBrush="#424C59" Padding="9,7" ToolTip="Pega la ruta de la carpeta y pulsa Enter"/>
 </DockPanel>
-<DockPanel Grid.Row="1" Margin="0,0,0,10" x:Name="Tools">
+<Border Grid.Row="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,12" Background="#292832"><DockPanel>
+<CheckBox x:Name="Audio" DockPanel.Dock="Left" Content="Sonido" VerticalAlignment="Center"/>
+<TextBlock x:Name="Level" DockPanel.Dock="Right" Width="58" Foreground="{StaticResource Blue}" TextAlignment="Right"/>
+<TextBlock x:Name="AudioScope" DockPanel.Dock="Left" Margin="14,0,16,0" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+<Slider x:Name="Volume" Minimum="0" Maximum="100" Value="20" TickFrequency="1" IsSnapToTickEnabled="True"/>
+</DockPanel></Border>
+<DockPanel Grid.Row="2" Margin="0,0,0,10" x:Name="Tools">
 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
 <Button x:Name="Preview" ToolTip="Vista previa" Style="{StaticResource Tool}" Content="&#xE768;"/>
 <Button x:Name="Up" ToolTip="Subir" Style="{StaticResource Tool}" Content="&#xE74A;"/>
 <Button x:Name="Down" ToolTip="Bajar" Style="{StaticResource Tool}" Content="&#xE74B;"/>
 <Button x:Name="Remove" ToolTip="Quitar de Biblioteca sin borrar el archivo. Si está en la carpeta, volverá al actualizar." Style="{StaticResource Tool}" Content="&#xE74D;" Foreground="#FFA69F"/>
 </StackPanel><StackPanel Orientation="Horizontal"><Button x:Name="All" Content="Marcar todos" Padding="12,6" Margin="0,0,6,0"/><Button x:Name="Only" Visibility="Collapsed" Content="Solo este" Padding="12,6"/></StackPanel></DockPanel>
-<ListBox Grid.Row="2" x:Name="Videos" ScrollViewer.CanContentScroll="False"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
-<Border x:Name="Empty" Grid.Row="1" Grid.RowSpan="2" Background="#22262D" CornerRadius="12" BorderBrush="#39434F" BorderThickness="1" ClipToBounds="True">
+<ListBox Grid.Row="3" x:Name="Videos" ScrollViewer.CanContentScroll="False"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
+<Border x:Name="Empty" Grid.Row="2" Grid.RowSpan="2" Background="#22262D" CornerRadius="12" BorderBrush="#39434F" BorderThickness="1" ClipToBounds="True">
 <Grid><Viewbox Stretch="UniformToFill" ClipToBounds="True" Opacity="0.86"><Canvas Width="640" Height="400">
 <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1"><GradientStop Color="#283447"/><GradientStop Offset="0.65" Color="#1B2737"/><GradientStop Offset="1" Color="#26334E"/></LinearGradientBrush></Canvas.Background>
 <Ellipse Width="332" Height="332" Canvas.Left="368" Canvas.Top="-140"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#275D8099"/><GradientStop Offset="1" Color="#0023508F"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
@@ -91,24 +96,20 @@
 </Canvas></Viewbox>
 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,47">
 <TextBlock Text="&#xE8B9;" FontFamily="Segoe Fluent Icons" FontSize="43" Foreground="{StaticResource Blue}" HorizontalAlignment="Center"/>
-<TextBlock Text="Elige una carpeta de videos" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,15,0,7"/>
-<TextBlock Text="Elige un video o crea una lista para tu escritorio." Foreground="#C2CDD9" HorizontalAlignment="Center"/>
+<TextBlock Text="Elige una carpeta de fondos" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,15,0,7"/>
+<TextBlock Text="Elige un fondo o crea una lista para tu escritorio." Foreground="#C2CDD9" HorizontalAlignment="Center"/>
 <Button x:Name="Choose" Content="Elegir carpeta" HorizontalAlignment="Center" Margin="0,19,0,0" Background="#35495F"/>
 </StackPanel></Grid></Border>
 </Grid>
 <ScrollViewer Grid.Row="0" x:Name="Page1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
-<Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Transición entre videos" FontWeight="SemiBold" Margin="0,0,0,9"/>
+<Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Transición entre fondos · Imágenes de 15 s en listas" FontWeight="SemiBold" Margin="0,0,0,9"/>
 <UniformGrid Columns="3"><RadioButton x:Name="Cut" Style="{StaticResource Nav}" GroupName="fx" Content="Corte" Tag="&#xE8C6;"/><RadioButton x:Name="Fade" IsChecked="True" Style="{StaticResource Nav}" GroupName="fx" Content="Fundido" Tag="&#xE81E;"/><RadioButton x:Name="Dark" Style="{StaticResource Nav}" GroupName="fx" Content="A negro" Tag="&#xE790;"/></UniformGrid>
 <DockPanel Margin="0,15,0,0"><TextBlock x:Name="FadeTime" DockPanel.Dock="Right" Width="61" TextAlignment="Right" Foreground="{StaticResource Blue}"/><TextBlock Text="Duración" DockPanel.Dock="Left" Margin="0,0,18,0"/><Slider x:Name="Seconds" Minimum="0.5" Maximum="5" Value="1.5" TickFrequency="0.5" IsSnapToTickEnabled="True"/></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Ajuste de pantalla" FontWeight="SemiBold" Margin="0,0,0,9"/>
 <UniformGrid Columns="3"><RadioButton x:Name="Cover" GroupName="fit" IsChecked="True" Style="{StaticResource Nav}" Content="Rellenar" Tag="&#xE740;"/><RadioButton x:Name="Fit" GroupName="fit" Style="{StaticResource Nav}" Content="Ajustar" Tag="&#xE75C;"/><RadioButton x:Name="Stretch" GroupName="fit" Style="{StaticResource Nav}" Content="Estirar" Tag="&#xE8A9;"/></UniformGrid><TextBlock Style="{StaticResource Small}" Margin="2,10,0,0" TextWrapping="Wrap" Text="Rellenar cubre la pantalla sin deformar el video, incluso en 720p. Si las proporciones difieren, recorta los bordes. Ajustar puede dejar franjas."/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Shuffle" Content="Orden aleatorio"/><TextBlock Margin="29,5,0,0" Style="{StaticResource Small}" Text="Si lo desactivas, la lista se repite en el orden de la biblioteca."/></StackPanel></Border>
 </StackPanel></ScrollViewer>
-<ScrollViewer x:Name="Page2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
-<Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Audio" Content="Reproducir el audio de los videos"/><TextBlock Text="El volumen del fondo es independiente del volumen general de Windows." Style="{StaticResource Small}" Margin="29,7,0,0"/>
-<DockPanel Margin="0,24,0,7"><TextBlock x:Name="Level" DockPanel.Dock="Right" Foreground="{StaticResource Blue}" TextAlignment="Right" Width="60"/><TextBlock Text="&#xE767;" Foreground="{StaticResource Blue}" DockPanel.Dock="Left" Margin="0,0,14,0" FontFamily="Segoe Fluent Icons" FontSize="20"/><Slider x:Name="Volume" Minimum="0" Maximum="100" Value="20" TickFrequency="1" IsSnapToTickEnabled="True"/></DockPanel></StackPanel></Border>
-<Border Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="PlaylistHeading" FontSize="16" FontWeight="SemiBold"/><TextBlock x:Name="PlaylistSummary" Style="{StaticResource Small}" Margin="0,10,0,2" LineHeight="23"/></StackPanel></Border>
-</StackPanel></ScrollViewer>
+
 <ScrollViewer x:Name="Page3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
 <Border Style="{StaticResource Card}"><StackPanel>
 <TextBlock Text="Consumo de GPU · Pantalla seleccionada" FontWeight="SemiBold"/>

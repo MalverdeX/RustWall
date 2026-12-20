@@ -314,7 +314,7 @@ partial class RustWall {
   Click("Inspect",()=>Inspect(Box("Link").Text,false));
   Box("Link").TextChanged+=delegate{source=null;ShowPart("Editor",false);ShowPart("Finished",false);};
   Click("Local",()=>{var dialog=new OpenFileDialog{Filter="Videos|*.mp4;*.mkv;*.mov;*.webm;*.m4v"};if(dialog.ShowDialog(win)==true)Inspect(dialog.FileName,true);});
-  Click("FromList",()=>{var item=Selected();if(item==null)Say("Primero selecciona un video en Biblioteca.");else Inspect(item.FileName,true);});
+  Click("FromList",()=>{var item=Selected();if(item==null||!IsVideo(item.FileName))Say("Primero selecciona un video en Biblioteca.");else Inspect(item.FileName,true);});
   Click("Folder",()=>{Directory.CreateDirectory(VideosDir);Process.Start(new ProcessStartInfo(VideosDir){UseShellExecute=true});});
   Click("Whole",Whole);Click("Export",ExportClip);
   Click("CancelJob",()=>{cancelled=true;Say("Cancelando…");});
