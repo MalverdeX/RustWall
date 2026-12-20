@@ -1,6 +1,6 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RustWall" Width="988" Height="708" MinWidth="896" MinHeight="650" WindowStartupLocation="CenterScreen" Background="#191C21" Foreground="#F4F6FA" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RustWall" Width="1180" Height="760" MinWidth="1060" MinHeight="650" WindowStartupLocation="CenterScreen" Background="#17171D" Foreground="#F4F6FA" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" AllowDrop="True">
 <Window.Resources>
-<SolidColorBrush x:Key="Blue" Color="#4DC5FF"/>
+<SolidColorBrush x:Key="Blue" Color="#FF589F"/>
 <SolidColorBrush x:Key="Hint" Color="#A4ACB9"/>
 <Style TargetType="Button">
 <Setter Property="Foreground" Value="#F3F6FA"/><Setter Property="Background" Value="#333841"/><Setter Property="Padding" Value="15,9"/><Setter Property="Cursor" Value="Hand"/>
@@ -11,27 +11,27 @@
 <Trigger Property="IsPressed" Value="True"><Setter TargetName="frame" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter></Trigger>
 <Trigger Property="IsEnabled" Value="False"><Setter TargetName="frame" Property="Opacity" Value="0.38"/></Trigger>
 </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#52C4FC"/><Setter Property="Foreground" Value="#092132"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+<Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#FA529B"/><Setter Property="Foreground" Value="#250B19"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
 <Style x:Key="Nav" TargetType="RadioButton"><Setter Property="Foreground" Value="#F0F3F8"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,2"/>
 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border x:Name="bg" Background="Transparent" Height="40" CornerRadius="5"><Grid>
 <Border x:Name="line" Width="4" Height="19" HorizontalAlignment="Left" CornerRadius="2" Background="Transparent"/>
 <StackPanel Margin="13,0,0,0" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Width="30" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons" FontSize="17" Foreground="{StaticResource Blue}" Text="{TemplateBinding Tag}"/><ContentPresenter VerticalAlignment="Center"/></StackPanel>
 </Grid></Border><ControlTemplate.Triggers>
 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#292D34"/></Trigger>
-<Trigger Property="IsChecked" Value="True"><Setter TargetName="bg" Property="Background" Value="#30343B"/><Setter TargetName="line" Property="Background" Value="#4DC5FF"/></Trigger></ControlTemplate.Triggers>
+<Trigger Property="IsChecked" Value="True"><Setter TargetName="bg" Property="Background" Value="#30343B"/><Setter TargetName="line" Property="Background" Value="#FF589F"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter></Style>
-<Style TargetType="CheckBox"><Setter Property="Foreground" Value="#F2F5FA"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" Background="Transparent"><Border x:Name="box" Height="19" Width="19" VerticalAlignment="Center" BorderBrush="#818B97" BorderThickness="1" CornerRadius="4"><TextBlock x:Name="mark" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#0D2231" FontSize="12" FontFamily="Segoe Fluent Icons" Text="&#xE73E;"/></Border><ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="box" Property="Background" Value="#4DC5FF"/><Setter TargetName="box" Property="BorderBrush" Value="#4DC5FF"/><Setter TargetName="mark" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="#F2F5FA"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" Background="Transparent"><Border x:Name="box" Height="19" Width="19" VerticalAlignment="Center" BorderBrush="#818B97" BorderThickness="1" CornerRadius="4"><TextBlock x:Name="mark" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#0D2231" FontSize="12" FontFamily="Segoe Fluent Icons" Text="&#xE73E;"/></Border><ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="box" Property="Background" Value="#FF589F"/><Setter TargetName="box" Property="BorderBrush" Value="#FF589F"/><Setter TargetName="mark" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
-<Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F3F6FA"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border CornerRadius="6" Margin="0,2" Background="#24282F" Padding="14,12" x:Name="row"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#30353D"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="row" Property="Background" Value="#303E4C"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-<Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#24282F"/><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="19,17"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+<Style TargetType="ListBoxItem"><Setter Property="Foreground" Value="#F3F6FA"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border CornerRadius="6" Margin="4" Background="#272730" Padding="2" BorderThickness="2" BorderBrush="Transparent" x:Name="row"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#30353D"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="row" Property="BorderBrush" Value="#FF589F"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#272730"/><Setter Property="CornerRadius" Value="9"/><Setter Property="Padding" Value="19,17"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
 <Style x:Key="Small" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource Hint}"/><Setter Property="FontSize" Value="13"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
 <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Small}"><Setter Property="Margin" Value="13,23,0,7"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
 <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#292E36"/><Setter Property="Padding" Value="12,9"/><Setter Property="Margin" Value="3,0"/><Setter Property="Foreground" Value="{StaticResource Blue}"/><Setter Property="FontFamily" Value="Segoe Fluent Icons"/><Setter Property="FontSize" Value="16"/></Style>
-<Style TargetType="Slider"><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Height="21"><Border Background="#434D5B" CornerRadius="2" Height="4"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="#46BCF6"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.Thumb><Thumb Width="17" Height="17"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#55C7FF" StrokeThickness="3" Stroke="#425567"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
-<Grid Background="#191C21"><Grid.ColumnDefinitions><ColumnDefinition Width="213"/><ColumnDefinition/></Grid.ColumnDefinitions>
-<Border Background="#1E2127" BorderThickness="0,0,1,0" BorderBrush="#2E333A" Padding="9,0">
+<Style TargetType="Slider"><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Height="21"><Border Background="#434D5B" CornerRadius="2" Height="4"/><Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="#F44794"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.Thumb><Thumb Width="17" Height="17"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#FF71AF" StrokeThickness="3" Stroke="#425567"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton></Track></Grid><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style></Window.Resources>
+<Grid Background="#17171D"><Grid.ColumnDefinitions><ColumnDefinition Width="188"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="#202027" BorderThickness="0,0,1,0" BorderBrush="#2E333A" Padding="9,0">
 <DockPanel>
-<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,24,0,10"><Border Width="34" Height="34" CornerRadius="9" Background="#123F58"><TextBlock Text="&#xE8B9;" FontSize="21" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource Blue}" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><TextBlock Text="RustWall" Margin="10,0" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
+<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,24,0,10"><Border Width="34" Height="34" CornerRadius="9" Background="#532039"><TextBlock Text="&#xE8B9;" FontSize="21" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource Blue}" VerticalAlignment="Center" HorizontalAlignment="Center"/></Border><TextBlock Text="RustWall" Margin="10,0" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
 <StackPanel DockPanel.Dock="Bottom" Margin="11,0,6,22"><TextBlock x:Name="Count" Foreground="#CCD4DF"/><TextBlock Text="MP4 · calidad de origen" Style="{StaticResource Small}" Margin="0,5,0,0"/></StackPanel>
 <StackPanel>
 <TextBlock Text="Fondo de pantalla" Style="{StaticResource Section}"/>
@@ -44,21 +44,28 @@
 <RadioButton x:Name="Tab4" Style="{StaticResource Nav}" Content="Inicio" Tag="&#xE80F;"/>
 </StackPanel></DockPanel></Border>
 <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<StackPanel><DockPanel Margin="27,20,27,14">
+<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<DockPanel Margin="20,20,20,16">
 <Button x:Name="Add" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Primary}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE710;" Margin="0,3,8,0"/><TextBlock Text="Añadir videos"/></StackPanel></Button>
 <StackPanel><TextBlock x:Name="Title" FontSize="25" FontWeight="SemiBold" Text="Biblioteca"/><TextBlock x:Name="Subtitle" Margin="0,6,12,0" Style="{StaticResource Small}"/></StackPanel>
 </DockPanel>
-<Border Margin="27,0,27,14" Background="#21262E" CornerRadius="10" Padding="7">
-<StackPanel><DockPanel LastChildFill="False">
-<StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-<Button x:Name="Mirror" Content="Duplicar" Padding="13,9" ToolTip="Mismo video sincronizado y una sola pista de audio"/>
-<Button x:Name="Separate" Content="Por pantalla" Margin="5,0,10,0" Padding="13,9" ToolTip="Una lista, encuadre y sonido para cada pantalla"/>
-</StackPanel>
-<Button x:Name="Assign" DockPanel.Dock="Right" Content="Asignar MP4" Padding="10,8" Margin="5,0,0,0" ToolTip="Selecciona un solo video para la pantalla marcada. Los demás se conservan en la lista."/>
-<Button x:Name="CopyMain" DockPanel.Dock="Right" Content="Copiar principal" Padding="10,8" Margin="5,0,0,0" ToolTip="Copiar la lista y los ajustes de la pantalla principal, sin duplicar el audio"/>
-</DockPanel><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="Screens" Orientation="Horizontal" Margin="0,6,0,0"/></ScrollViewer>
-</StackPanel></Border></StackPanel>
-<Grid Grid.Row="1" Margin="27,0,27,20">
+<Border x:Name="Inspector" Width="268" Grid.Column="1" Grid.RowSpan="2" Background="#202027" Padding="14,19,14,8">
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+<TextBlock Text="Modo de fondo" Margin="0,0,0,10" FontWeight="SemiBold"/>
+<UniformGrid Columns="2"><Button x:Name="Mirror" Content="Duplicar" Padding="5,9" ToolTip="Mismo video sincronizado y una sola pista de audio"/>
+<Button x:Name="Separate" Content="Por pantalla" Margin="4,0,0,0" Padding="5,9" ToolTip="Una lista, encuadre y sonido para cada pantalla"/></UniformGrid>
+<TextBlock Text="Pantallas" Margin="0,20,0,6" FontWeight="SemiBold"/>
+<StackPanel x:Name="Screens"/>
+<WrapPanel Margin="0,6,0,0" TextElement.FontSize="12"><Button x:Name="Assign" DockPanel.Dock="Right" Content="Desde archivo" Padding="7,7" Margin="2,0,0,0" ToolTip="Selecciona un solo video para la pantalla marcada. Los demás se conservan en la lista."/>
+<Button x:Name="CopyMain" DockPanel.Dock="Right" Content="Copiar principal" Padding="7,7" Margin="2,0,0,0" ToolTip="Copiar la lista y los ajustes de la pantalla principal, sin duplicar el audio"/></WrapPanel>
+<Border BorderThickness="0,1,0,0" BorderBrush="#41434D" Margin="0,18,0,0" Padding="0,14,0,0"><StackPanel x:Name="Details">
+<TextBlock Text="Vista previa" Margin="0,0,0,10" FontWeight="SemiBold"/>
+<Grid Height="128" Background="#12141B"><Image x:Name="Poster" Stretch="UniformToFill"/><Button x:Name="PlayCard" Width="40" Height="38" Padding="0" FontFamily="Segoe Fluent Icons" Content="&#xE768;" Style="{StaticResource Primary}" ToolTip="Reproducir vista previa"/></Grid>
+<TextBlock x:Name="FullName" TextWrapping="Wrap" Margin="0,10,0,5" FontWeight="SemiBold"/>
+<TextBlock x:Name="SizeInfo" Style="{StaticResource Small}"/>
+<Button x:Name="UseHere" Margin="0,14,0,0" Padding="5,10" Style="{StaticResource Primary}"/>
+</StackPanel></Border></StackPanel></ScrollViewer></Border>
+<Grid Grid.Row="1" Margin="20,0,20,14">
 <Grid x:Name="Page0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
 <DockPanel Margin="0,0,0,10">
 <Button x:Name="ScanFolder" Content="Actualizar" DockPanel.Dock="Right" Margin="6,0,0,0" Padding="12,7" ToolTip="Buscar archivos MP4 en la carpeta y sus subcarpetas"/>
@@ -71,8 +78,8 @@
 <Button x:Name="Up" ToolTip="Subir" Style="{StaticResource Tool}" Content="&#xE74A;"/>
 <Button x:Name="Down" ToolTip="Bajar" Style="{StaticResource Tool}" Content="&#xE74B;"/>
 <Button x:Name="Remove" ToolTip="Quitar de Biblioteca sin borrar el archivo. Si está en la carpeta, volverá al actualizar." Style="{StaticResource Tool}" Content="&#xE74D;" Foreground="#FFA69F"/>
-</StackPanel><StackPanel Orientation="Horizontal"><Button x:Name="All" Content="Todos" Padding="12,6" Margin="0,0,6,0"/><Button x:Name="Only" Content="Solo este" Padding="12,6"/></StackPanel></DockPanel>
-<ListBox Grid.Row="2" x:Name="Videos"/>
+</StackPanel><StackPanel Orientation="Horizontal"><Button x:Name="All" Content="Marcar todos" Padding="12,6" Margin="0,0,6,0"/><Button x:Name="Only" Visibility="Collapsed" Content="Solo este" Padding="12,6"/></StackPanel></DockPanel>
+<ListBox Grid.Row="2" x:Name="Videos" ScrollViewer.CanContentScroll="False"><ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
 <Border x:Name="Empty" Grid.Row="1" Grid.RowSpan="2" Background="#22262D" CornerRadius="12" BorderBrush="#39434F" BorderThickness="1" ClipToBounds="True">
 <Grid><Viewbox Stretch="UniformToFill" ClipToBounds="True" Opacity="0.86"><Canvas Width="640" Height="400">
 <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1"><GradientStop Color="#283447"/><GradientStop Offset="0.65" Color="#1B2737"/><GradientStop Offset="1" Color="#26334E"/></LinearGradientBrush></Canvas.Background>
@@ -94,13 +101,14 @@
 <UniformGrid Columns="3"><RadioButton x:Name="Cut" Style="{StaticResource Nav}" GroupName="fx" Content="Corte" Tag="&#xE8C6;"/><RadioButton x:Name="Fade" IsChecked="True" Style="{StaticResource Nav}" GroupName="fx" Content="Fundido" Tag="&#xE81E;"/><RadioButton x:Name="Dark" Style="{StaticResource Nav}" GroupName="fx" Content="A negro" Tag="&#xE790;"/></UniformGrid>
 <DockPanel Margin="0,15,0,0"><TextBlock x:Name="FadeTime" DockPanel.Dock="Right" Width="61" TextAlignment="Right" Foreground="{StaticResource Blue}"/><TextBlock Text="Duración" DockPanel.Dock="Left" Margin="0,0,18,0"/><Slider x:Name="Seconds" Minimum="0.5" Maximum="5" Value="1.5" TickFrequency="0.5" IsSnapToTickEnabled="True"/></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Ajuste de pantalla" FontWeight="SemiBold" Margin="0,0,0,9"/>
-<UniformGrid Columns="4"><RadioButton x:Name="Cover" GroupName="fit" IsChecked="True" Style="{StaticResource Nav}" Content="Rellenar" Tag="&#xE740;"/><RadioButton x:Name="Fit" GroupName="fit" Style="{StaticResource Nav}" Content="Ajustar" Tag="&#xE75C;"/><RadioButton x:Name="Stretch" GroupName="fit" Style="{StaticResource Nav}" Content="Estirar" Tag="&#xE8A9;"/><RadioButton x:Name="Native" GroupName="fit" Style="{StaticResource Nav}" Content="Original 1:1" Tag="&#xE9A6;"/></UniformGrid><TextBlock Style="{StaticResource Small}" Margin="2,10,0,0" TextWrapping="Wrap" Text="Original 1:1 conserva cada píxel. Centra el video y recorta lo que sobresale. Ajustar muestra el video completo sin deformarlo."/></StackPanel></Border>
+<UniformGrid Columns="3"><RadioButton x:Name="Cover" GroupName="fit" IsChecked="True" Style="{StaticResource Nav}" Content="Rellenar" Tag="&#xE740;"/><RadioButton x:Name="Fit" GroupName="fit" Style="{StaticResource Nav}" Content="Ajustar" Tag="&#xE75C;"/><RadioButton x:Name="Stretch" GroupName="fit" Style="{StaticResource Nav}" Content="Estirar" Tag="&#xE8A9;"/></UniformGrid><TextBlock Style="{StaticResource Small}" Margin="2,10,0,0" TextWrapping="Wrap" Text="Rellenar cubre la pantalla sin deformar el video, incluso en 720p. Si las proporciones difieren, recorta los bordes. Ajustar puede dejar franjas."/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Shuffle" Content="Orden aleatorio"/><TextBlock Margin="29,5,0,0" Style="{StaticResource Small}" Text="Si lo desactivas, la lista se repite en el orden de la biblioteca."/></StackPanel></Border>
 </StackPanel></ScrollViewer>
-<StackPanel x:Name="Page2" Visibility="Collapsed">
+<ScrollViewer x:Name="Page2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Audio" Content="Reproducir el audio de los videos"/><TextBlock Text="El volumen del fondo es independiente del volumen general de Windows." Style="{StaticResource Small}" Margin="29,7,0,0"/>
 <DockPanel Margin="0,24,0,7"><TextBlock x:Name="Level" DockPanel.Dock="Right" Foreground="{StaticResource Blue}" TextAlignment="Right" Width="60"/><TextBlock Text="&#xE767;" Foreground="{StaticResource Blue}" DockPanel.Dock="Left" Margin="0,0,14,0" FontFamily="Segoe Fluent Icons" FontSize="20"/><Slider x:Name="Volume" Minimum="0" Maximum="100" Value="20" TickFrequency="1" IsSnapToTickEnabled="True"/></DockPanel></StackPanel></Border>
-</StackPanel>
+<Border Style="{StaticResource Card}"><StackPanel><TextBlock x:Name="PlaylistHeading" FontSize="16" FontWeight="SemiBold"/><TextBlock x:Name="PlaylistSummary" Style="{StaticResource Small}" Margin="0,10,0,2" LineHeight="23"/></StackPanel></Border>
+</StackPanel></ScrollViewer>
 <ScrollViewer x:Name="Page3" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel>
 <Border Style="{StaticResource Card}"><StackPanel>
 <TextBlock Text="Consumo de GPU · Pantalla seleccionada" FontWeight="SemiBold"/>
@@ -140,11 +148,12 @@
 <StackPanel VerticalAlignment="Center" Margin="0,0,10,0"><TextBlock x:Name="Build" FontWeight="SemiBold"/><TextBlock x:Name="UpdateNote" TextWrapping="Wrap" Style="{StaticResource Small}" Margin="0,6,0,0" Text="Busca versiones en GitHub cada 12 horas."/></StackPanel>
 </DockPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Startup" IsChecked="True" Content="Iniciar RustWall al entrar en Windows"/><TextBlock Text="Al iniciar sesión se restaura el último fondo aplicado. La X cierra solo el menú y deja el fondo en segundo plano." Margin="29,7,0,0" Style="{StaticResource Small}"/></StackPanel></Border>
+<Button x:Name="AutoApply" HorizontalAlignment="Left" Content="Aplicar e iniciar con Windows" Margin="0,0,0,16" Padding="12,11" ToolTip="Guarda esta configuración, aplica el fondo y lo restaura al iniciar sesión. Puedes desactivarlo en Inicio."/>
 <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="Volver al fondo de Windows" FontWeight="SemiBold"/><TextBlock Text="Detiene el video hasta que vuelvas a aplicar un fondo. Se conservan la lista y los archivos." Style="{StaticResource Small}" Margin="0,7,0,15"/><Button x:Name="Stop" Content="Detener fondo" HorizontalAlignment="Left"/></StackPanel></Border></StackPanel></ScrollViewer>
 </Grid>
-<Border Grid.Row="2" Background="#20242A" BorderBrush="#30343D" BorderThickness="0,1,0,0" Padding="22,16"><DockPanel>
+<Border Grid.ColumnSpan="2" Grid.Row="2" Background="#20242A" BorderBrush="#30343D" BorderThickness="0,1,0,0" Padding="22,16"><DockPanel>
 <Button x:Name="Apply" DockPanel.Dock="Right" Content="Aplicar fondo" Style="{StaticResource Primary}" Padding="20,11"/>
-<Button x:Name="AutoApply" DockPanel.Dock="Right" Content="Aplicar e iniciar con Windows" Margin="0,0,10,0" Padding="12,11" ToolTip="Guarda esta configuración, aplica el fondo y lo restaura al iniciar sesión. Puedes desactivarlo en Inicio."/>
+
 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,10,0"><Button x:Name="Pause" Style="{StaticResource Tool}" Content="&#xE769;" ToolTip="Pausar o reanudar"/><Button x:Name="Next" Style="{StaticResource Tool}" Content="&#xE893;" ToolTip="Siguiente video"/></StackPanel>
 <TextBlock x:Name="State" VerticalAlignment="Center" FontSize="13" Foreground="#C2CBD8" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
 </DockPanel></Border>

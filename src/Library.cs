@@ -114,22 +114,4 @@ partial class RustWall {
   if(!separate)foreach(var m in displays)if(!profiles.ContainsKey(m[0]))profiles[m[0]]=m[0]==displays[0][0]?Serialize():Muted(Serialize());
   SwitchTo(key);AssignVideo(file);
  }
- static void Targets(){
-  var active=displays.Select(m=>{
-   string body;
-   return new HashSet<string>(FilesIn(profiles.TryGetValue(m[0],out body)?body:profiles[""],true),Paths);
-  }).ToList();
-  foreach(var item in Items()){
-   if(item.Targets.Children.Count!=displays.Count||item.Targets.Tag!=displays){
-    item.Targets.Tag=displays;item.Targets.Children.Clear();
-    foreach(var m in displays){
-     string key=m[0];var num=displays.IndexOf(m)+1;
-     var b=new Button{Content=num.ToString(),Padding=new Thickness(10,6,10,6),Margin=new Thickness(3,0,0,0),ToolTip="Asignar solo este video a pantalla "+num+" · "+m[1]};
-     b.Click+=(s,e)=>{e.Handled=true;AssignTo(key,item.FileName);};
-     item.Targets.Children.Add(b);
-    }
-   }
-   for(int j=0;j<active.Count;j++)((Button)item.Targets.Children[j]).Background=Tint(separate&&active[j].Contains(item.FileName));
-  }
- }
 }

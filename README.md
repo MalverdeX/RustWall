@@ -35,7 +35,7 @@ Para asignar fondos distintos, pulsa el número del monitor junto a cada video y
 | Por pantalla | Una selección independiente para cada monitor, con su propio encuadre, volumen y transiciones. |
 | Copiar principal | Copia los ajustes y la lista al monitor elegido. El audio de la copia empieza silenciado. |
 
-**Original 1:1** centra la imagen sin estirarla. Si las resoluciones no coinciden, puede dejar márgenes o recortar. Usa **Ajustar** para ver todo el cuadro o **Rellenar** para cubrir toda la pantalla. Puedes elegir corte, fundido o paso a negro, y pausar al usar batería o aplicaciones a pantalla completa.
+**Rellenar** adapta el video a cada monitor sin deformarlo y recorta los bordes si las proporciones difieren. Sustituye al antiguo modo 1:1. **Ajustar** conserva todo el cuadro y puede dejar franjas. Puedes elegir corte, fundido o paso a negro, y pausar al usar batería o aplicaciones a pantalla completa.
 
 RustWall usa los códecs de Windows. Para mayor compatibilidad se recomienda MP4 H.264 con audio AAC. Cuando cambia la disposición de monitores la reproducción puede reiniciarse. Si cambias un monitor de puerto, Windows puede asignarle otra identidad.
 

@@ -590,12 +590,7 @@ impl Clip {
             .comp
             .CreateSurfaceBrushWithSurface(&surface.CompositionSurface()?)?;
         brush.SetBitmapInterpolationMode(CompositionBitmapInterpolationMode::Linear)?;
-        brush.SetStretch(match opts.fit {
-            1 => CompositionStretch::Uniform,
-            2 => CompositionStretch::Fill,
-            3 => CompositionStretch::None,
-            _ => CompositionStretch::UniformToFill,
-        })?;
+        brush.SetStretch(screen_stretch(opts.fit))?;
         brush.SetHorizontalAlignmentRatio(0.5)?;
         brush.SetVerticalAlignmentRatio(0.5)?;
         let mut visuals = vec![];
@@ -1255,4 +1250,22 @@ fn main() {
             status(&e)
         }
     }
+}
+
+// Legacy 1:1 profiles (3) must also cover the monitor for low resolution sources.
+fn screen_stretch(mode: usize) -> CompositionStretch {
+    match mode {
+        1 => CompositionStretch::Uniform,
+        2 => CompositionStretch::Fill,
+        _ => CompositionStretch::UniformToFill,
+    }
+}
+
+#[test]
+fn cover_default_and_legacy_profiles() {
+    for mode in [0, 3] {
+        assert!(screen_stretch(mode) == CompositionStretch::UniformToFill);
+    }
+    assert!(screen_stretch(1) == CompositionStretch::Uniform);
+    assert!(screen_stretch(2) == CompositionStretch::Fill);
 }
