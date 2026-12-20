@@ -119,7 +119,7 @@
 </StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Full" IsChecked="True" Content="Pausar si una aplicación cubre la pantalla"/><TextBlock Text="Ahorra recursos durante juegos y videos a pantalla completa." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
 <Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="Battery" Content="Pausar cuando el equipo use la batería"/><TextBlock Text="El fondo se reanuda al conectar el cargador." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border>
-<TextBlock Text="RustWall pausa el video al bloquear Windows. Al cerrar este menú, solo queda activo el reproductor del fondo." Style="{StaticResource Small}" Margin="4,10,5,0"/></StackPanel></ScrollViewer>
+<Border Style="{StaticResource Card}"><StackPanel><CheckBox x:Name="ExactResume" Content="Retomar el segundo exacto tras la suspensión"/><TextBlock Text="Tras 25 segundos con la pantalla cubierta o al bloquear Windows, se libera el reproductor. Deja esta opción desactivada para reiniciar el mismo video al volver y ahorrar RAM." Style="{StaticResource Small}" Margin="29,6,0,0"/></StackPanel></Border><TextBlock Text="RustWall pausa el video al bloquear Windows. Al cerrar este menú, solo queda activo el reproductor del fondo." Style="{StaticResource Small}" Margin="4,10,5,0"/></StackPanel></ScrollViewer>
 <ScrollViewer x:Name="Page5" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
 <StackPanel Margin="0,0,8,0">
 <StackPanel.Resources>

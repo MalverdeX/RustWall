@@ -42,7 +42,7 @@ partial class RustWall {
  static void SaveLibrary(){
   if(test||loading)return;
   string contents=root+"\n"+String.Join("\n",Items().Select(i=>i.FileName));
-  if(lastCatalog!=contents){Write(LibraryFile,contents);lastCatalog=contents;}
+  if(lastCatalog!=contents){Write(LibraryFile,contents);lastCatalog=contents;IndexLibrary();}
  }
  static void ChooseFolder(){
   using(var picker=new System.Windows.Forms.FolderBrowserDialog{Description="Selecciona la carpeta de videos",ShowNewFolderButton=false,SelectedPath=root}){

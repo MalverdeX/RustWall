@@ -64,6 +64,7 @@ struct Settings {
     shuffle: bool,
     full: bool,
     battery: bool,
+    exact_resume: bool,
     rate: usize,
 }
 fn config() -> String {
@@ -124,6 +125,7 @@ fn parse(source: &str) -> Settings {
         shuffle: get(5) == 1,
         full: get(6) == 1,
         battery: get(7) == 1,
+        exact_resume: get(9) == 1,
         rate: get(8),
     }
 }
@@ -551,11 +553,15 @@ struct Clip {
     index: usize,
     born: Instant,
     started: bool,
+    resume_at: Option<f64>,
+    released: bool,
 }
 impl Clip {
     fn new(scene: &Scene, opts: &Settings, i: usize) -> Win<Self> {
         let player = MediaPlayer::new()?;
         player.SetAutoPlay(false)?;
+        // Local MP4s do not need the long network playback queue.
+        let _ = player.SetRealTimePlayback(true);
         player.SetIsMuted(!opts.audio)?;
         player.SetVolume(0.)?;
         if let Ok(cmd) = player.CommandManager() {
@@ -625,6 +631,8 @@ impl Clip {
             index: i,
             born: Instant::now(),
             started: false,
+            resume_at: None,
+            released: false,
         })
     }
     fn play(&mut self) {
@@ -664,6 +672,9 @@ impl Clip {
         }
     }
     fn position(&self) -> f64 {
+        if let Some(at) = self.resume_at {
+            return at;
+        }
         if self.image.is_some() {
             return self.born.elapsed().as_secs_f64();
         }
@@ -686,13 +697,24 @@ impl Clip {
         let _ = self.player.SetVolume(level.clamp(0., 1.));
     }
 }
-impl Drop for Clip {
-    fn drop(&mut self) {
+impl Clip {
+    fn release(&mut self) {
+        if self.released {
+            return;
+        }
+        self.released = true;
         let _ = self.player.Pause();
         for (root, v) in &self.visuals {
             let _ = root.Children().and_then(|c| c.Remove(v));
         }
+        self.visuals.clear();
+        self._surface = None;
         let _ = self.player.Close();
+    }
+}
+impl Drop for Clip {
+    fn drop(&mut self) {
+        self.release();
     }
 }
 
@@ -704,6 +726,8 @@ struct Playlist {
     paused: bool,
     manual: bool,
     locked: bool,
+    near_end: bool,
+    hidden_since: Option<Instant>,
     coverage_check: Instant,
     covered: bool,
     shown: bool,
@@ -722,6 +746,8 @@ impl Playlist {
             paused: false,
             manual: false,
             locked: false,
+            near_end: false,
+            hidden_since: None,
             coverage_check: Instant::now(),
             covered: false,
             shown: false,
@@ -814,7 +840,14 @@ impl Playlist {
                     && GetSystemPowerStatus(&mut power) != 0
                     && power.ACLineStatus == 0)
                     || self.covered));
-        if pause && (self.main.image.is_none() || self.shown) {
+        let hidden = self.locked || self.covered;
+        if !hidden {
+            self.hidden_since = None;
+        }
+        if pause && (hidden || self.shown) {
+            if self.main.released {
+                return Ok(350);
+            }
             if !self.paused {
                 self.paused = true;
                 let _ = self.main.player.Pause();
@@ -822,6 +855,21 @@ impl Playlist {
                     let _ = c.player.Pause();
                 }
                 self.publish();
+            }
+            // A visible manual/battery pause must keep its last frame.
+            if hidden
+                && self.main.image.is_none()
+                && (self.locked
+                    || self.hidden_since.get_or_insert(now).elapsed() >= Duration::from_secs(25))
+            {
+                self.next = None;
+                self.mixing = None;
+                let at = self.main.position();
+                self.main.resume_at = Some(at);
+                self.main.release();
+                self.shown = false;
+                log(&format!("Sleep {at:.2}"));
+                return Ok(350);
             }
             self.main.born += dt;
             if let Some(c) = &mut self.next {
@@ -832,9 +880,21 @@ impl Playlist {
             }
             return Ok(500);
         }
+        if self.main.released {
+            let mut clip =
+                Clip::new(scene, &self.opts, self.main.index).map_err(|e| e.to_string())?;
+            if self.opts.exact_resume || self.manual {
+                clip.resume_at = self.main.resume_at;
+            } else {
+                log("Wake from start");
+            }
+            self.main = clip;
+            self.near_end = false;
+            self.paused = false;
+        }
         if self.paused {
             self.paused = false;
-            if self.main.image.is_none() {
+            if self.main.image.is_none() && self.main.started {
                 let _ = self.main.player.Play();
             }
             if let Some(c) = &self.next {
@@ -844,7 +904,9 @@ impl Playlist {
             }
             self.publish();
         }
-        self.main.play();
+        if self.main.resume_at.is_none() && !pause {
+            self.main.play();
+        }
         let level = if self.opts.audio { self.opts.level } else { 0. };
         if !self.main.ready() {
             if self.main.born.elapsed().as_secs() > 7 {
@@ -860,11 +922,36 @@ impl Playlist {
             }
             return Ok(90);
         }
+        if let Some(at) = self.main.resume_at.take() {
+            let ticks = (at.min((self.main.duration() - 0.05).max(0.)) * 1e7) as i64;
+            if ticks > 0
+                && self
+                    .main
+                    .session
+                    .SetPosition(windows::Foundation::TimeSpan { Duration: ticks })
+                    .is_ok()
+            {
+                log(&format!("Wake {at:.2}"));
+                if !pause {
+                    self.main.play();
+                    return Ok(32);
+                }
+            }
+            if !pause {
+                self.main.play();
+            }
+        }
         if !self.shown {
             self.shown = true;
             self.main.mix(1., level);
 
             self.publish();
+        }
+        if pause {
+            let _ = self.main.player.Pause();
+            self.paused = true;
+            self.publish();
+            return Ok(500);
         }
         if self.opts.paths.len() == 1 {
             return Ok(500);
@@ -873,22 +960,24 @@ impl Playlist {
         let pos = self.main.position();
         let left = (duration - pos).max(0.);
         let mut fade = self.opts.fade.min(duration * 0.4);
-        if skip
-            || left <= fade + 1.4
-            || self.main.image.is_none()
-                && self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
-        {
+        // A seek or resume can temporarily report Paused even in the middle of a clip.
+        let stopped = self.main.image.is_none()
+            && self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused);
+        let ended = stopped && (left <= 0.1 || (self.near_end && pos < 0.1));
+        if !ended {
+            self.near_end = left <= 0.6;
+        }
+        if !ended && stopped {
+            let _ = self.main.player.Play();
+        }
+        if skip || left <= fade + 0.7 || ended {
             self.advance(scene);
         }
         if let Some(c) = &mut self.next {
             if c.ready() {
                 fade = fade.min(c.duration() * 0.4);
             }
-            if skip
-                || left <= fade.max(0.06)
-                || self.main.image.is_none()
-                    && self.main.session.PlaybackState().ok() == Some(MediaPlaybackState::Paused)
-            {
+            if skip || left <= fade.max(0.06) || ended {
                 c.play();
             }
             if c.started && !c.ready() && c.born.elapsed().as_secs() > 8 {
@@ -915,6 +1004,7 @@ impl Playlist {
                 c.mix(new as f32, level * f);
                 if f >= 1. {
                     self.main = self.next.take().unwrap();
+                    self.near_end = false;
                     self.mixing = None;
                     self.count += 1;
                     self.publish();
@@ -1065,7 +1155,9 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                 }
                 if cmd == 4 {
                     list.opts.audio = !list.opts.audio;
-                    let _ = list.main.player.SetIsMuted(!list.opts.audio);
+                    if !list.main.released {
+                        let _ = list.main.player.SetIsMuted(!list.opts.audio);
+                    }
                     if let Some(c) = &list.next {
                         let _ = c.player.SetIsMuted(!list.opts.audio);
                     }
@@ -1080,7 +1172,12 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
             if ready || groups.iter().all(|(_, l)| l.paused) {
                 let key = groups
                     .iter()
-                    .map(|(_, l)| format!("{}:{}:{}", l.main.index, l.paused, l.shown))
+                    .map(|(_, l)| {
+                        format!(
+                            "{}:{}:{}:{}",
+                            l.main.index, l.paused, l.shown, l.main.released
+                        )
+                    })
                     .collect::<Vec<_>>()
                     .join(",");
                 if key != summary {
@@ -1088,7 +1185,7 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                         .iter()
                         .map(|(s, l)| {
                             format!(
-                                "{}x {} {}×{} {:.1}s {} paused={}",
+                                "{}x {} {}×{} {:.1}s {} paused={} sleeping={}",
                                 s.views.len(),
                                 l.name(),
                                 l.main.output.0,
@@ -1099,7 +1196,8 @@ unsafe fn app(started: Instant) -> std::result::Result<(), String> {
                                 } else {
                                     format!("{}fps", l.main.rate)
                                 },
-                                l.paused
+                                l.paused,
+                                l.main.released
                             )
                         })
                         .collect::<Vec<_>>()
@@ -1312,4 +1410,12 @@ fn cover_default_and_legacy_profiles() {
     }
     assert!(screen_stretch(1) == CompositionStretch::Uniform);
     assert!(screen_stretch(2) == CompositionStretch::Fill);
+}
+
+#[test]
+fn resume_preferences() {
+    assert!(!parse("0 0 1 1500 0 0 1 0 24").exact_resume);
+    let cfg = parse("0 0 1 1500 0 0 1 0 12 1");
+    assert!(cfg.exact_resume && cfg.full);
+    assert_eq!(cfg.rate, 12);
 }
