@@ -115,13 +115,13 @@ partial class RustWall {
  if(IsImage(file)){
  var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.DecodePixelHeight=(int)Math.Ceiling(460*VisualTreeHelper.GetDpi(win).DpiScaleY);bitmap.UriSource=new Uri(file);bitmap.EndInit();
  preview=new Window{Owner=win,Width=760,Height=460,WindowStartupLocation=WindowStartupLocation.CenterOwner,Title=Path.GetFileName(file),Background=Brushes.Black,Content=new Image{Source=bitmap,Stretch=Stretch.Uniform}};
- preview.Closed+=delegate{preview=null;};preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};preview.Show();return;}
+ preview.Closed+=delegate{preview=null;};preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};RustFrame.Attach(preview);preview.Show();return;}
  var m=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Volume=previewAudio?0.2:On("Audio")?Get<Slider>("Volume").Value/100:0,Stretch=System.Windows.Media.Stretch.Uniform,Source=new Uri(file)};
  preview=new Window{Owner=win,Width=700,Height=430,WindowStartupLocation=WindowStartupLocation.CenterOwner,Title=Path.GetFileName(file),Background=Brushes.Black,Content=m};
  preview.Closed+=delegate{m.Close();preview=null;};
  m.MediaEnded+=delegate{m.Position=TimeSpan.Zero;m.Play();};
  m.MediaFailed+=delegate{if(preview!=null)preview.Close();Error("Windows no pudo reproducir este archivo. Prueba un MP4 con video H.264.");};
- preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};preview.Show();m.Play();}
+ preview.KeyDown+=(s,e)=>{if(e.Key==Key.Escape)preview.Close();};RustFrame.Attach(preview);preview.Show();m.Play();}
  static string Serialize(){
  var values=new[]{On("Audio")?1:0,(int)Get<Slider>("Volume").Value,On("Cut")?0:On("Fade")?1:2,(int)(Get<Slider>("Seconds").Value*1000),On("Cover")?0:On("Fit")?1:2,On("Shuffle")?1:0,On("Full")?1:0,On("Battery")?1:0,Rate(),On("ExactResume")?1:0};
  return String.Join(" ",values)+"\n"+String.Join("\n",Items().Select(i=>(i.Enabled.IsChecked==true?"1|":"0|")+i.FileName));}
@@ -314,6 +314,7 @@ partial class RustWall {
  if(!unique){var old=FindWindow(null,"RustWall");if(old!=IntPtr.Zero){ShowWindow(old,9);SetForegroundWindow(old);}return;}
  var app=new Application();
  using(var f=typeof(RustWall).Assembly.GetManifestResourceStream("Panel.xaml"))win=(Window)XamlReader.Load(f);
+ RustFrame.Attach(win);
  list=Get<ListBox>("Videos");list.SelectionChanged+=delegate{Changed();};
  win.SourceInitialized+=delegate{int on=1;DwmSetWindowAttribute(new WindowInteropHelper(win).Handle,20,ref on,4);};
  for(int j=0;j<6;j++){if(j==2)continue;int i=j;Get<RadioButton>("Tab"+i).Checked+=delegate{Page(i);};}
